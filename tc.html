@@ -4,7 +4,7 @@
 <!-- AUTO-UPDATE: questo script gira prima di tutto, svuota la cache SW se la versione è cambiata -->
 <script>
 (function(){
-  var BUILD = '20261125-v332-preventivo';
+  var BUILD = '20261129-v333-stampa';
   // Disabilita console.log in produzione (non su localhost)
   if(window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
     var _noop = function(){};
@@ -34744,6 +34744,32 @@ body.light{
 :is(html,#_) body.light .pn .pn-hero-n.neg,:is(html,#_) body.light .pn .neg,:is(html,#_) body.light .pn .pn-runout,:is(html,#_) body.light .pn .pn-runout b,:is(html,#_) body.light .pn .pn-vd.no,:is(html,#_) body.light .pn .pn-yc.no .v{color:var(--pn-neg)!important}
 :is(html,#_) body.light .pn .pos,:is(html,#_) body.light .pn .pn-vd.ok,:is(html,#_) body.light .pn .pn-yc.ok .v{color:var(--good)!important}
 :is(html,#_) body.light .pn .pn-vd.tight,:is(html,#_) body.light .pn .pn-yc.tight .v{color:var(--warn)!important}
+/* v333 · Stampa e PDF del preventivo */
+:is(html,#_) body .pn-pvout{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--hair)}
+/* il foglio (#tc-print-frame, già previsto dallo stile di stampa dell'app: con body.tc-printing si stampa solo lui). A schermo resta nascosto. */
+#tc-print-frame.pvp{font:12px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif!important;color:#111!important;background:#fff!important;max-width:720px!important;margin:0 auto!important}
+#tc-print-frame.pvp .pvp-h{display:flex!important;justify-content:space-between!important;align-items:flex-end!important;gap:16px!important;border-bottom:2.5px solid #c9a84c!important;padding-bottom:8px!important;margin-bottom:18px!important}
+#tc-print-frame.pvp h1{margin:0!important;font-size:21px!important;font-weight:800!important;line-height:1.15!important;color:#111!important}
+#tc-print-frame.pvp small{display:block!important;font-size:10px!important;color:#777!important;margin-top:3px!important}
+#tc-print-frame.pvp .pvp-hr{text-align:right!important;white-space:nowrap!important}
+#tc-print-frame.pvp table{width:100%!important;border-collapse:collapse!important;margin:0!important}
+#tc-print-frame.pvp td,#tc-print-frame.pvp th{padding:7px 0!important;text-align:left!important;vertical-align:baseline!important;color:#111!important;background:transparent!important}
+#tc-print-frame.pvp .n{text-align:right!important;white-space:nowrap!important;font-variant-numeric:tabular-nums!important;padding-left:16px!important}
+#tc-print-frame.pvp .pvp-s td{font-size:14px!important;font-weight:700!important;padding:2px 0 14px!important}
+#tc-print-frame.pvp th{font-size:9px!important;font-weight:700!important;letter-spacing:.7px!important;text-transform:uppercase!important;color:#888!important;border-bottom:1.5px solid #c9a84c!important;padding:0 0 5px!important}
+#tc-print-frame.pvp tbody td{border-bottom:1px solid #e6e6e6!important;font-size:12.5px!important}
+#tc-print-frame.pvp tr.pvp-tot td{border-top:1.5px solid #b9b9b9!important;border-bottom:0!important;padding-top:11px!important;font-weight:700!important;font-size:13px!important}
+#tc-print-frame.pvp tr.pvp-res td{border-bottom:0!important;padding-top:3px!important;font-weight:800!important;font-size:15px!important}
+#tc-print-frame.pvp tr{break-inside:avoid!important;page-break-inside:avoid!important}
+#tc-print-frame.pvp .pvp-v{margin:14px 0 0!important;font-size:12px!important;color:#111!important}
+#tc-print-frame.pvp .pvp-f{margin:24px 0 0!important;padding-top:8px!important;border-top:1px solid #e6e6e6!important;font-size:9.5px!important;color:#888!important}
+#tc-print-frame.pvp .pos,#tc-print-frame.pvp tr.pos td{color:#1a854a!important}
+#tc-print-frame.pvp .neg,#tc-print-frame.pvp tr.neg td{color:#c0392b!important}
+#tc-print-frame.pvp .warn{color:#a86b00!important}
+/* mentre si stampa il foglio: pagina bianca (niente sfondo scuro né sfumature dell'app, niente spazio per il piè di pagina) */
+@media print{:is(html,#_).pv-printing,:is(html,#_).pv-printing body{background:#fff!important;background-image:none!important;color-scheme:light!important}
+:is(html,#_).pv-printing body{min-height:0!important;height:auto!important;padding:0!important;margin:0!important}
+:is(html,#_).pv-printing body::before,:is(html,#_).pv-printing body::after{content:none!important;display:none!important;background:none!important}}
 :is(html,#_) body .pn-tbtn{margin-left:8px;min-height:34px;padding:4px 12px;border:0;border-radius:10px;background:var(--ac-soft);color:var(--act);font-weight:700;font-size:13.5px}
 @media (max-width:420px){:is(html,#_) body .pn-pvhd,:is(html,#_) body .pn-pvrow{grid-template-columns:minmax(0,1fr) 96px 40px;gap:6px}
 :is(html,#_) body .pn-pvx{width:40px}}
@@ -37416,6 +37442,7 @@ var EWPW = (function () {
   var PAY_IC = { bancomat: '💳', contanti: '💵', satispay: '📱', revolut: '💜', tickets: '🎫', bonifico: '🏦', carta: '💳', sella: '🏦', klarna: '🅺', scalapay: '🔷' };
   var SRC = { manuale: 'Inserita a mano', sella: 'Banca Sella', satispay: 'Satispay', revolut: 'Revolut', tickets: 'Ticket' };
   var NEWS = [
+    { v: 'v333', d: '29 nov 2026', t: 'Preventivo: stampa o salva in PDF', x: 'Sotto il Preventivo (🧮 Piano › Simula) ci sono «🖨️ Stampa» e «📄 Scarica PDF»: preparano un foglio pulito con il mese, lo stipendio, le voci con la loro causale, il totale e quanto ti resta (o ti manca). Dalla finestra di stampa puoi anche scegliere «Salva come PDF». Su iPhone e iPad c’è un tasto solo, «📤 Stampa o salva PDF», che apre la condivisione: da lì lo stampi, lo salvi in File o lo mandi con Mail o WhatsApp. Il preventivo resta comunque salvato nell’app, mese per mese. Per preparare il PDF serve internet.' },
     { v: 'v332', d: '25 nov 2026', t: 'Simula: il preventivo del mese', x: 'Nel 🧮 Piano, scheda «Simula», c’è ora il Preventivo: scrivi lo stipendio che pensi di prendere (può cambiare ogni mese), poi le voci del mese, ognuna con la sua causale e il suo importo. L’app le somma, le toglie dallo stipendio e ti dice subito quanto ti resta, o quanto ti manca, a fine mese. Ogni mese ha il suo preventivo: un mese nuovo riparte da quello prima, e se lo cambi il mese prima resta com’è. Per cominciare puoi aggiungere con un tocco il totale delle spese fisse della Dashboard. La simulazione giorno per giorno con le voci del Piano c’è ancora: la scegli in alto, accanto a «Preventivo». Il preventivo non cambia il Piano né la Rimanenza della Dashboard.' },
     { v: 'v330', d: '21 nov 2026', t: 'Piano: simula il mese, giorno per giorno', x: 'Nel 🧮 Piano la prima scheda è «Simula»: metti lo stipendio e tutte le spese (fisse, rate, bollette, quelle future, cibo ed extra) con giorno del mese, categoria e metodo di pagamento, e vedi se arrivi a fine mese. Il grafico dice quanto ti resta ogni giorno e, se i soldi finiscono, quando. Il calendario è quello vero: 28 o 29 giorni a febbraio, 30 ad aprile, giugno, settembre e novembre, 31 negli altri. Ogni mese ha il suo verdetto (✓ ce la fai · ⚠ per poco · ✕ non ce la fai) e trovi la spesa divisa per categoria e per metodo di pagamento. Quello che provi resta una simulazione, anche se chiudi l’app, finché non premi «Conferma»: così diventa il tuo Piano. La Rimanenza reale della Dashboard non cambia né mentre simuli né dopo la conferma.' },
     { v: 'v329', d: '21 nov 2026', t: 'Spese Fisse unite al Piano', x: 'La pagina Spese Fisse non c’è più: al suo posto trovi 🧮 Piano, che mostra le stesse voci (spese fisse, rate, scadenze) mese per mese. I tuoi dati non sono stati cancellati né modificati e la Dashboard continua a fare i conti con quelli: quello che cambi nel Piano non cambia (ancora) la Rimanenza. Nell’Hub sono spariti anche il riquadro e la lista «Prossime scadenze», che dipendevano da quella pagina.' },
@@ -42591,6 +42618,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
          la bozza vecchia si porta sulla chiave nuova da sola e la vecchia viene cancellata.
    v332: in «Simula» c'è il PREVENTIVO (scelta predefinita; l'altra è «Giorno per giorno», la simulazione di prima): stipendio ipotetico del mese
          meno le voci scritte a mano con la loro causale = quanto resta a fine mese. Dati a parte (chiave «preventivo_v1»): non usa e non cambia il Piano.
+   v333: il preventivo si stampa o si salva in PDF (foglio pulito; su iPhone/iPad dalla condivisione).
    Importi sempre in centesimi interi. Mesi come numero: anno*12 + (mese-1). */
 (function () {
   'use strict';
@@ -42690,7 +42718,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
   var S = { NOW: 0, LAST: 0, N: 0, committed: null, draft: null, selMi: 0, tab: 'simula', open: {}, showAll: false, chartIdx: 0, geo: null,
     raw: undefined, user: null, note: '', sh: null, lastFocus: null, lastType: 'fissa', seq: 0,
     ld: {}, sday: 0, smi: null, sgeo: null,
-    smode: 'prev', smInit: false, pvRaw: undefined, pvData: null, pvUser: undefined, pvUndo: null, pvWarned: false };
+    smode: 'prev', smInit: false, pvRaw: undefined, pvData: null, pvUser: undefined, pvUndo: null, pvWarned: false,
+    pvPrinting: false, pvPre: false, pvShareF: null };
 
   /* ───────── motore ───────── */
   function active(v, mi) {
@@ -43432,6 +43461,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     h += '<div class="pn-pvadd"><button type="button" class="pn-btn ghost small" data-pn="pv-add"' + (p.voci.length >= PV_MAXV ? ' disabled' : '') + '>＋ Aggiungi voce</button></div>';
     h += '<div class="pn-pvtot"><span>Totale uscite</span><b>' + eur(c.tot) + '</b></div>';
     if (c.st !== 'nosal') h += '<div class="pn-rim"><span>' + (c.margin < 0 ? 'A fine mese ti mancano' : 'A fine mese ti restano') + '</span><b class="' + (c.margin < 0 ? 'neg' : 'pos') + '">' + eur(Math.abs(c.margin)) + '</b></div>';
+    if (pvVoci(p).length) {                                                                   // v333: stampa / PDF
+      var ios = isIOSDev();
+      h += '<div class="pn-pvout">' + (ios ? '<button type="button" class="pn-btn small" data-pn="pv-share">📤 Stampa o salva PDF</button>'
+        : '<button type="button" class="pn-btn small" data-pn="pv-print">🖨️ Stampa</button><button type="button" class="pn-btn small" data-pn="pv-pdf">📄 Scarica PDF</button>') + '</div>';
+      // su iPhone/iPad il PDF va condiviso dentro il tocco: la libreria si prepara un attimo prima
+      if (ios && !S.pvPre && S.tab === 'simula' && S.smode !== 'giorno' && !(window.jspdf && window.jspdf.jsPDF) && navigator.onLine !== false) {
+        S.pvPre = true; setTimeout(function () { pvLoadPdf().catch(function () { S.pvPre = false; }); }, 1500);
+      }
+    }
     morph(box, h);
   }
   function pvFocus(id, what) {
@@ -43490,6 +43528,148 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     try { localStorage.setItem(SMKEY, S.smode); } catch (e) { }
     applySMode(); renderBanner();
     if (S.smode === 'giorno') drawSim();
+  }
+
+  /* ───────── v333 · Stampa o salva il preventivo ─────────
+     Computer (e Android): «🖨️ Stampa» apre la finestra di stampa del sistema con un foglio pulito (si stampa solo quello; da lì si può
+     anche «Salvare come PDF»); «📄 Scarica PDF» scarica il file. iPhone/iPad: un tasto solo, «📤 Stampa o salva PDF», che apre la
+     condivisione (Stampa, Salva su File, Mail, WhatsApp…), perché dentro l'Hub la finestra di stampa di iPhone non è affidabile.
+     Il foglio usa il «print frame» già previsto dallo stile di stampa dell'app (#tc-print-frame + body.tc-printing: si stampa solo lui).
+     Il PDF lo fa jsPDF 2.5.1 (lo stesso di «Stampa / Esporta» dell'app), preso da internet solo quando serve; su iPhone/iPad si prepara
+     un attimo prima, così la condivisione parte dal tocco. Nel PDF restano lettere accentate, € e virgolette; le emoji no (il carattere
+     standard dei PDF non le ha). Le voci vuote (senza causale e a zero) non si stampano. */
+  var JSPDF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+  function isIOSDev() { try { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch (e) { return false; } }
+  function pvVoci(p) { return p.voci.filter(function (x) { return x.nome || x.importo; }); }
+  function pvLoadPdf() {
+    if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+    if (pvLoadPdf.p) return pvLoadPdf.p;
+    var p = new Promise(function (res, rej) {
+      var sc = document.createElement('script'), t = setTimeout(function () { rej(new Error('tempo scaduto')); }, 20000);
+      sc.src = JSPDF_URL; sc.async = true;
+      sc.onload = function () { clearTimeout(t); if (window.jspdf && window.jspdf.jsPDF) res(window.jspdf.jsPDF); else rej(new Error('jsPDF')); };
+      sc.onerror = function () { clearTimeout(t); rej(new Error('rete')); };
+      document.head.appendChild(sc);
+    });
+    pvLoadPdf.p = p;
+    p.catch(function () { if (pvLoadPdf.p === p) pvLoadPdf.p = null; });      // al prossimo tocco si riprova
+    return p;
+  }
+  /* tutto quello che va sul foglio, uguale per stampa e PDF */
+  function pvDocData(mi) {
+    var p = pvGet(mi), c = pvCalc(p), m = MESI[mOf(mi)], now = new Date(), who = '', res = null, v = VERD[c.st];
+    try { who = (typeof currentUser !== 'undefined' && currentUser && currentUser.name) ? String(currentUser.name).slice(0, 60) : ''; } catch (e) { who = ''; }
+    if (c.st !== 'nosal') res = c.margin < 0 ? { cls: 'neg', lab: 'A fine ' + m + ' ti mancano', val: eur(-c.margin) } : { cls: 'pos', lab: 'A fine ' + m + ' ti restano', val: eur(c.margin) };
+    return { title: 'Preventivo di ' + lab(mi), file: 'Preventivo_' + m + '_' + yOf(mi) + '.pdf', who: who,
+      date: now.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }),
+      time: now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
+      salary: p.salary, tot: c.tot, res: res, st: c.st, verd: v ? v[1] : '', sym: v ? v[0] : '', vcls: { ok: 'pos', tight: 'warn', no: 'neg' }[c.st] || '',
+      voci: pvVoci(p).map(function (x) { return { nome: x.nome || 'Senza causale', importo: x.importo }; }) };
+  }
+  function pvPrintHtml(d) {
+    var rows = '';
+    d.voci.forEach(function (v) { rows += '<tr><td>' + esc(v.nome) + '</td><td class="n">' + eur(v.importo) + '</td></tr>'; });
+    return '<div class="pvp-h"><div><h1>' + esc(d.title) + '</h1>' + (d.who ? '<small>' + esc(d.who) + '</small>' : '') + '</div>' +
+      '<small class="pvp-hr">TRAD.CLAB<br>' + esc(d.date) + '</small></div>' +
+      '<table class="pvp-s"><tbody><tr><td>Stipendio del mese</td><td class="n">' + eur(d.salary) + '</td></tr></tbody></table>' +
+      '<table class="pvp-t"><thead><tr><th>Causale</th><th class="n">Importo</th></tr></thead><tbody>' + rows +
+      '<tr class="pvp-tot"><td>Totale uscite</td><td class="n">' + eur(d.tot) + '</td></tr>' +
+      (d.res ? '<tr class="pvp-res ' + d.res.cls + '"><td>' + esc(d.res.lab) + '</td><td class="n">' + d.res.val + '</td></tr>' : '') + '</tbody></table>' +
+      (d.verd ? '<p class="pvp-v"><b class="' + d.vcls + '">' + esc(d.sym + ' ' + d.verd) + '</b></p>' : '') +
+      '<p class="pvp-f">Generato il ' + esc(d.date) + ' alle ' + esc(d.time) + '. È una previsione: non cambia i conti della Dashboard.</p>';
+  }
+  function pvPrintClean() {
+    S.pvPrinting = false;
+    var fr = document.getElementById('tc-print-frame');
+    if (fr && fr.classList.contains('pvp')) { if (fr.parentNode) fr.parentNode.removeChild(fr); document.body.classList.remove('tc-printing'); }
+    document.documentElement.classList.remove('pv-printing');
+  }
+  function pvPrint() {
+    var d = pvDocData(S.selMi), fr = document.getElementById('tc-print-frame');
+    if (fr && fr.parentNode) fr.parentNode.removeChild(fr);
+    fr = document.createElement('div'); fr.id = 'tc-print-frame'; fr.className = 'pvp'; fr.setAttribute('aria-hidden', 'true');
+    fr.innerHTML = pvPrintHtml(d);
+    document.body.appendChild(fr); document.body.classList.add('tc-printing'); document.documentElement.classList.add('pv-printing');
+    S.pvPrinting = true;
+    try { window.print(); } catch (e) { pvPrintClean(); toast('La finestra di stampa non si è aperta.'); }
+  }
+  /* PDF: testo vero (si può cercare e copiare), A4, più pagine se le voci sono tante */
+  var PDF_RX = /[^ -~ -ÿ€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g;
+  function pdfT(s) { return String(s == null ? '' : s).replace(/−/g, '-').replace(PDF_RX, '').replace(/\s+/g, ' ').trim(); }
+  function pvPdf(J, d) {
+    var doc = new J({ unit: 'mm', format: 'a4' }), W = 210, H = 297, L = 20, R = W - 20, y,
+      INK = [17, 17, 17], MUTE = [128, 128, 128], GOLD = [201, 168, 76], HAIR = [228, 228, 228], MID = [185, 185, 185],
+      COL = { pos: [26, 133, 74], neg: [192, 57, 43], warn: [168, 107, 0] };
+    function ink(c) { doc.setTextColor(c[0], c[1], c[2]); }
+    function f(w, sz) { doc.setFont('helvetica', w); doc.setFontSize(sz); }
+    function rule(yy, c, lw) { doc.setDrawColor(c[0], c[1], c[2]); doc.setLineWidth(lw); doc.line(L, yy, R, yy); }
+    function fit(t, w) { t = pdfT(t) || 'Senza causale'; if (doc.getTextWidth(t) <= w) return t; while (t.length > 1 && doc.getTextWidth(t + '…') > w) t = t.slice(0, -1); return t + '…'; }
+    function thead(yy) { f('bold', 7.5); ink(MUTE); doc.text('CAUSALE', L, yy); doc.text('IMPORTO', R, yy, { align: 'right' }); rule(yy + 2.2, GOLD, 0.5); return yy + 9; }
+    doc.setProperties({ title: pdfT(d.title), subject: 'Preventivo del mese', creator: 'TRAD.CLAB' });
+    f('bold', 19); ink(INK); doc.text(fit(d.title, R - L - 50), L, 26);
+    f('normal', 9); ink(MUTE); doc.text('TRAD.CLAB', R, 21, { align: 'right' }); doc.text(pdfT(d.date), R, 26, { align: 'right' });
+    if (pdfT(d.who)) doc.text(fit(d.who, R - L - 50), L, 32);
+    rule(35.5, GOLD, 0.8);
+    y = 47;
+    f('bold', 12.5); ink(INK); doc.text('Stipendio del mese', L, y); doc.text(pdfT(eur(d.salary)), R, y, { align: 'right' });
+    y = thead(y + 12);
+    d.voci.forEach(function (v) {
+      if (y > H - 34) { doc.addPage(); y = thead(26); }
+      f('normal', 11); ink(INK); doc.text(fit(v.nome, R - L - 42), L, y); doc.text(pdfT(eur(v.importo)), R, y, { align: 'right' });
+      rule(y + 3, HAIR, 0.25); y += 8.5;
+    });
+    if (y > H - 52) { doc.addPage(); y = 34; }
+    rule(y - 5.5, MID, 0.45); y += 2.5;
+    f('bold', 12); ink(INK); doc.text('Totale uscite', L, y); doc.text(pdfT(eur(d.tot)), R, y, { align: 'right' });
+    if (d.res) { y += 9; f('bold', 14); ink(COL[d.res.cls]); doc.text(pdfT(d.res.lab), L, y); doc.text(pdfT(d.res.val), R, y, { align: 'right' }); }
+    if (d.verd) { y += 10; f('bold', 10.5); ink(COL[d.vcls] || MUTE); doc.text(pdfT(d.verd), L, y); }
+    var n = doc.internal.getNumberOfPages();
+    for (var i = 1; i <= n; i++) {
+      doc.setPage(i); f('normal', 8); ink(MUTE); rule(H - 17, HAIR, 0.3);
+      doc.text(pdfT('Generato il ' + d.date + ' alle ' + d.time + '. È una previsione: non cambia i conti della Dashboard.'), L, H - 12);
+      if (n > 1) doc.text('Pagina ' + i + ' di ' + n, R, H - 12, { align: 'right' });
+    }
+    return doc;
+  }
+  function toastBtn(m, lbl, act) {
+    var t = $('#pnToast'); if (!t) return;
+    t.innerHTML = esc(m) + '<button type="button" class="pn-tbtn" data-pn="' + act + '">' + esc(lbl) + '</button>';
+    t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; }, 8000);
+  }
+  function pvPdfSave(doc, d) {
+    try { doc.save(d.file); toast('📄 PDF pronto: ' + d.file); } catch (e) { toast('Non sono riuscito a salvare il PDF.'); }
+  }
+  function pvPdfDownload() {
+    var d = pvDocData(S.selMi);
+    if (!(window.jspdf && window.jspdf.jsPDF)) toast('Preparo il PDF…');
+    pvLoadPdf().then(function (J) {
+      var doc; try { doc = pvPdf(J, d); } catch (e) { toast('Non sono riuscito a preparare il PDF.'); return; }
+      pvPdfSave(doc, d);
+    }, function () { toast('Per preparare il PDF serve internet. Intanto puoi usare «🖨️ Stampa» e scegliere «Salva come PDF».'); });
+  }
+  function pvShare() {
+    var d = pvDocData(S.selMi), J = window.jspdf && window.jspdf.jsPDF;
+    if (J) { pvShareDoc(J, d); return; }                                                    // pronto: la condivisione parte nel tocco
+    toast('Preparo il PDF…');
+    pvLoadPdf().then(function (J2) { pvShareDoc(J2, d); }, function () { S.pvPre = false; toast('Per preparare il PDF serve internet: riprova quando sei collegato.'); });
+  }
+  function pvShareDoc(J, d) {
+    var doc, file = null;
+    try { doc = pvPdf(J, d); } catch (e) { toast('Non sono riuscito a preparare il PDF.'); return; }
+    try { file = new File([doc.output('blob')], d.file, { type: 'application/pdf' }); } catch (e) { file = null; }
+    S.pvShareF = { file: file, doc: doc, d: d, again: false };
+    pvShareGo();
+  }
+  function pvShareGo() {
+    var x = S.pvShareF, can = false; if (!x) return;
+    try { can = !!(x.file && navigator.share && navigator.canShare && navigator.canShare({ files: [x.file] })); } catch (e) { can = false; }
+    if (!can) { S.pvShareF = null; pvPdfSave(x.doc, x.d); return; }                            // niente condivisione: si scarica
+    navigator.share({ files: [x.file], title: pdfT(x.d.title) }).then(function () { S.pvShareF = null; }, function (err) {
+      var nm = err && err.name;
+      if (nm === 'AbortError') { S.pvShareF = null; return; }                                 // chiusa da te: va bene così
+      if (nm === 'NotAllowedError' && !x.again) { x.again = true; toastBtn('Il PDF è pronto.', 'Apri', 'pv-share2'); return; }   // il PDF è arrivato dopo il tocco: ne serve uno nuovo
+      S.pvShareF = null; pvPdfSave(x.doc, x.d);
+    });
   }
 
   function render() { hz(); renderBanner(); renderOggi(); renderSim(); renderPv(); applySMode(); renderScaletta(); renderMesi(); saveDraft(); }
@@ -43722,6 +43902,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
       else if (a === 'pv-chip') pvAdd(el.getAttribute('data-name') || '', +el.getAttribute('data-imp') || 0);
       else if (a === 'pv-del') pvDel(el.getAttribute('data-id'));
       else if (a === 'pv-undo') pvUndo();
+      else if (a === 'pv-print') pvPrint();                                                  // v333
+      else if (a === 'pv-pdf') pvPdfDownload();
+      else if (a === 'pv-share') pvShare();
+      else if (a === 'pv-share2') { var tt = $('#pnToast'); if (tt) { clearTimeout(toast.h); tt.hidden = true; } pvShareGo(); }
     });
     root.addEventListener('change', function (e) {
       var t = e.target;
@@ -43777,6 +43961,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     document.addEventListener('visibilitychange', function () { if (document.hidden) { saveDraftNow(); pvFlush(); } });
     window.addEventListener('pagehide', saveDraftNow);
     window.addEventListener('pagehide', pvFlush);
+    window.addEventListener('afterprint', function () { if (S.pvPrinting) pvPrintClean(); });          // v333: dopo la stampa il foglio sparisce
+    window.addEventListener('beforeprint', function () { if (!S.pvPrinting) pvPrintClean(); });       // e non finisce nelle altre stampe dell'app
   }
 
   function onShow() {
@@ -43793,7 +43979,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
       // v330 · funzioni «pure»: lavorano sul piano che gli si passa, senza toccare dati né pagina
       monthOf: month, simMonth: simMonth, simYear: simYear, dim: dim, isLeap: isLeap, amountIn: amountIn, due: due, dayOf: dayOf, perOf: perOf,
       render: function () { render(); }, setTab: function (t) { setTab(t); },
-      pv: function (mi) { return pvGet(mi == null ? S.selMi : mi); }, pvCalc: pvCalc, pvKey: PV_KEY, smode: function (m) { if (m) setSMode(m); return S.smode; }, setNow: function (mi) { S.NOW = mi; }, sim: function (mi) { return simMonth(S.draft, mi); }, catList: catList, payList: payList, legacyDays: legacyDays
+      pv: function (mi) { return pvGet(mi == null ? S.selMi : mi); }, pvCalc: pvCalc, pvKey: PV_KEY, smode: function (m) { if (m) setSMode(m); return S.smode; },
+      pvDoc: function (mi) { return pvDocData(mi == null ? S.selMi : mi); }, pdfT: pdfT, isIOS: isIOSDev,
+      pvPdfBlob: function (mi) { var d = pvDocData(mi == null ? S.selMi : mi); return pvLoadPdf().then(function (J) { return pvPdf(J, d).output('blob'); }); }, setNow: function (mi) { S.NOW = mi; }, sim: function (mi) { return simMonth(S.draft, mi); }, catList: catList, payList: payList, legacyDays: legacyDays
     }
   };
 })();
