@@ -4,7 +4,7 @@
 <!-- AUTO-UPDATE: questo script gira prima di tutto, svuota la cache SW se la versione è cambiata -->
 <script>
 (function(){
-  var BUILD = '20261122-v331-bozza';
+  var BUILD = '20261125-v332-preventivo';
   // Disabilita console.log in produzione (non su localhost)
   if(window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
     var _noop = function(){};
@@ -5004,6 +5004,29 @@ setTimeout(_updateOfflineBanner, 500);
         </div>
 
         <section id="pnV-simula" role="tabpanel" aria-labelledby="pnT-simula">
+          <div class="pn-seg pn-smode" id="pnSMode" role="group" aria-label="Come vuoi simulare il mese">
+            <button type="button" data-pn="smode" data-m="prev" aria-pressed="true">Preventivo</button>
+            <button type="button" data-pn="smode" data-m="giorno" aria-pressed="false">Giorno per giorno</button>
+          </div>
+          <p class="pn-smcap" id="pnSModeCap" hidden>Qui contano le voci del Piano (scheda «Oggi»), ognuna nel suo giorno. Il preventivo è a parte.</p>
+          <div class="pn-pv" id="pnPv">
+            <div class="pn-card pn-hero pn-pvhero">
+              <div class="pn-mstep">
+                <button type="button" class="pn-rb" id="pnPvPrev" data-pn="mprev" aria-label="Mese precedente">‹</button>
+                <div class="pn-mlab" id="pnPvLab" aria-live="polite"></div>
+                <button type="button" class="pn-rb" id="pnPvNext" data-pn="mnext" aria-label="Mese successivo">›</button>
+              </div>
+              <div class="pn-vd" id="pnPvVerd"></div>
+              <div class="pn-hero-k" id="pnPvK"></div>
+              <div class="pn-hero-n" id="pnPvN"></div>
+              <div class="pn-hero-s" id="pnPvS"></div>
+              <div class="pn-note" id="pnPvFrom" hidden></div>
+            </div>
+            <div class="pn-card pn-pvcard">
+              <h3 class="pn-h3" id="pnPvT">Preventivo del mese</h3>
+              <div id="pnPvList"></div>
+            </div>
+          </div>
           <div class="pn-sim-l">
             <div class="pn-card pn-hero pn-shero">
               <div class="pn-mstep">
@@ -5094,7 +5117,7 @@ setTimeout(_updateOfflineBanner, 500);
           </div>
         </section>
 
-        <div class="pn-actions center"><button type="button" class="pn-btn ghost small" data-pn="reread">Cerca rate e voci nuove</button></div>
+        <div class="pn-actions center" id="pnRereadW"><button type="button" class="pn-btn ghost small" data-pn="reread">Cerca rate e voci nuove</button></div>
         <p class="pn-foot">Simulazione e Piano sono previsioni: non cambiano la Rimanenza reale della Dashboard, che continua a usare le spese fisse salvate prima.</p>
 
         <div class="pn-banner" id="pnBanner" hidden></div>
@@ -34683,6 +34706,53 @@ body.light{
 :is(html,#_) body .pn-hint{display:block;margin-top:4px;font-weight:400;font-size:12px;color:var(--pn-l2)}
 @media (prefers-reduced-motion:reduce){:is(html,#_) body .pn-sdet summary::after{transition:none}}
 :is(html,#_) body .main-content:has(#sec-piano.active)>.month-selector{display:none!important}
+/* v332 · Preventivo (Piano › Simula) */
+:is(html,#_) body .pn{--pn-seg2:#636366}
+:is(html,#_) body.light .pn{--pn-seg2:#ffffff}
+:is(html,#_) body .pn-smode{margin-top:10px;background:var(--fill3)}
+:is(html,#_) body .pn-smode button{font-weight:600}
+:is(html,#_) body .pn-smode button[aria-pressed="true"]{background:var(--pn-seg2);color:var(--label);box-shadow:0 1px 4px rgba(0,0,0,.16),0 0 0 .5px var(--hair)}
+:is(html,#_) body .pn-smcap{margin:8px 4px 0;color:var(--pn-l2);font-size:12.5px}
+:is(html,#_) body #pnPv{display:flex;flex-direction:column;min-width:0}
+:is(html,#_) body .pn-pvhero .pn-hero-k{margin-top:8px}
+:is(html,#_) body .pn-pvcard .pn-h3{margin-bottom:10px}
+:is(html,#_) body .pn-pvsal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--hair)}
+:is(html,#_) body .pn-pvsal label{display:block;min-width:0}
+:is(html,#_) body .pn-pvhd,:is(html,#_) body .pn-pvrow{display:grid;grid-template-columns:minmax(0,1fr) 104px 44px;gap:8px;align-items:center}
+:is(html,#_) body .pn-pvhd{margin-top:12px;font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--pn-l2)}
+:is(html,#_) body .pn-pvhd span:nth-child(1){padding-left:12px}
+:is(html,#_) body .pn-pvhd span:nth-child(2){text-align:right;padding-right:10px}
+:is(html,#_) body .pn-pvrow{margin-top:6px}
+:is(html,#_) body .pn-pvrow .pn-vamt{width:100%}
+:is(html,#_) body .pn-pvname{width:100%;min-height:44px;padding:4px 12px;font-weight:500}
+:is(html,#_) body .pn-pvx{width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--pn-l2);font-size:15px;line-height:1;padding:0}
+:is(html,#_) body .pn-pvx:active{background:var(--fill3)}
+:is(html,#_) body .pn-pvcard .pn-empty{margin-top:12px}
+:is(html,#_) body .pn-pvchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+:is(html,#_) body .pn-pvchips+.pn-hint{margin:6px 2px 0}
+:is(html,#_) body .pn-pvadd{display:flex;margin-top:8px}
+:is(html,#_) body .pn-pvadd .pn-btn{padding-left:12px}
+:is(html,#_) body .pn-pvtot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;padding-top:12px;border-top:1px solid var(--hair);color:var(--pn-l2);font-size:14px;font-weight:600}
+:is(html,#_) body .pn-pvtot b{font:650 16px var(--font-num);font-variant-numeric:tabular-nums;color:var(--label);white-space:nowrap}
+:is(html,#_) body .pn-pvcard .pn-rim{margin-top:2px;padding-top:6px;border-top:0}
+:is(html,#_) body .pn-pvcard .pn-rim span{min-width:0}
+:is(html,#_) body .pn-pvcard .pn-rim b{white-space:nowrap}
+:is(html,#_) body .pn-pvcard .pos{color:var(--good)}
+:is(html,#_) body .pn-pvcard .neg{color:var(--pn-neg)}
+/* nel tema chiaro una vecchia regola generale (body.light p, span, div… {color:#1a1830 !important}) spegneva i colori che hanno un significato
+   (il rosso di «ti mancano», il verde/arancio/rosso del verdetto): nel Piano li rimette, come nel tema scuro */
+:is(html,#_) body.light .pn .pn-hero-n.neg,:is(html,#_) body.light .pn .neg,:is(html,#_) body.light .pn .pn-runout,:is(html,#_) body.light .pn .pn-runout b,:is(html,#_) body.light .pn .pn-vd.no,:is(html,#_) body.light .pn .pn-yc.no .v{color:var(--pn-neg)!important}
+:is(html,#_) body.light .pn .pos,:is(html,#_) body.light .pn .pn-vd.ok,:is(html,#_) body.light .pn .pn-yc.ok .v{color:var(--good)!important}
+:is(html,#_) body.light .pn .pn-vd.tight,:is(html,#_) body.light .pn .pn-yc.tight .v{color:var(--warn)!important}
+:is(html,#_) body .pn-tbtn{margin-left:8px;min-height:34px;padding:4px 12px;border:0;border-radius:10px;background:var(--ac-soft);color:var(--act);font-weight:700;font-size:13.5px}
+@media (max-width:420px){:is(html,#_) body .pn-pvhd,:is(html,#_) body .pn-pvrow{grid-template-columns:minmax(0,1fr) 96px 40px;gap:6px}
+:is(html,#_) body .pn-pvx{width:40px}}
+@media (max-width:360px){:is(html,#_) body .pn-pvhd,:is(html,#_) body .pn-pvrow{grid-template-columns:minmax(0,1fr) 88px 36px}
+:is(html,#_) body .pn-pvrow .pn-vamt{padding-left:6px;padding-right:8px}
+:is(html,#_) body .pn-pvname{padding-left:10px;padding-right:8px}
+:is(html,#_) body .pn-pvx{width:36px}}
+@media screen and (min-width:900px) and (min-height:560px){:is(html,#_) body.ew-focus #sec-piano .pn-smode,:is(html,#_) body.ew-focus #sec-piano .pn-smcap,:is(html,#_) body.ew-focus #sec-piano #pnPv{grid-column:1/-1}
+:is(html,#_) body.ew-focus #sec-piano #pnPv{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:var(--wgap,18px);align-items:start}}
 </style>
 <script id="az-js">
 /* ═══════════════════════════════════════════════════════════════
@@ -37346,6 +37416,7 @@ var EWPW = (function () {
   var PAY_IC = { bancomat: '💳', contanti: '💵', satispay: '📱', revolut: '💜', tickets: '🎫', bonifico: '🏦', carta: '💳', sella: '🏦', klarna: '🅺', scalapay: '🔷' };
   var SRC = { manuale: 'Inserita a mano', sella: 'Banca Sella', satispay: 'Satispay', revolut: 'Revolut', tickets: 'Ticket' };
   var NEWS = [
+    { v: 'v332', d: '25 nov 2026', t: 'Simula: il preventivo del mese', x: 'Nel 🧮 Piano, scheda «Simula», c’è ora il Preventivo: scrivi lo stipendio che pensi di prendere (può cambiare ogni mese), poi le voci del mese, ognuna con la sua causale e il suo importo. L’app le somma, le toglie dallo stipendio e ti dice subito quanto ti resta, o quanto ti manca, a fine mese. Ogni mese ha il suo preventivo: un mese nuovo riparte da quello prima, e se lo cambi il mese prima resta com’è. Per cominciare puoi aggiungere con un tocco il totale delle spese fisse della Dashboard. La simulazione giorno per giorno con le voci del Piano c’è ancora: la scegli in alto, accanto a «Preventivo». Il preventivo non cambia il Piano né la Rimanenza della Dashboard.' },
     { v: 'v330', d: '21 nov 2026', t: 'Piano: simula il mese, giorno per giorno', x: 'Nel 🧮 Piano la prima scheda è «Simula»: metti lo stipendio e tutte le spese (fisse, rate, bollette, quelle future, cibo ed extra) con giorno del mese, categoria e metodo di pagamento, e vedi se arrivi a fine mese. Il grafico dice quanto ti resta ogni giorno e, se i soldi finiscono, quando. Il calendario è quello vero: 28 o 29 giorni a febbraio, 30 ad aprile, giugno, settembre e novembre, 31 negli altri. Ogni mese ha il suo verdetto (✓ ce la fai · ⚠ per poco · ✕ non ce la fai) e trovi la spesa divisa per categoria e per metodo di pagamento. Quello che provi resta una simulazione, anche se chiudi l’app, finché non premi «Conferma»: così diventa il tuo Piano. La Rimanenza reale della Dashboard non cambia né mentre simuli né dopo la conferma.' },
     { v: 'v329', d: '21 nov 2026', t: 'Spese Fisse unite al Piano', x: 'La pagina Spese Fisse non c’è più: al suo posto trovi 🧮 Piano, che mostra le stesse voci (spese fisse, rate, scadenze) mese per mese. I tuoi dati non sono stati cancellati né modificati e la Dashboard continua a fare i conti con quelli: quello che cambi nel Piano non cambia (ancora) la Rimanenza. Nell’Hub sono spariti anche il riquadro e la lista «Prossime scadenze», che dipendevano da quella pagina.' },
     { v: 'v328', d: '20 nov 2026', t: '«Aggiorna ora» che risponde', x: 'Il pulsante in Impostazioni → Aggiorna controlla davvero se online c’è una versione più nuova: se c’è, ti dice quale e aggiorna l’app; se sei già aggiornato te lo conferma, senza ricaricare niente (prima ricaricava e basta, in silenzio, anche quando non c’era nulla di nuovo). Senza connessione te lo dice e non tocca niente. Dopo l’aggiornamento trovi qui la conferma.' },
@@ -42518,6 +42589,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
          e solo «Conferma» la scrive nel Piano.
    v331: la bozza (solo su questo dispositivo) ha ora la chiave «ew_bk_piano_prova_v1:<email>»: nella v330 («ew_piano_prova_v1:<email>») finiva per sbaglio nel cloud e nei backup;
          la bozza vecchia si porta sulla chiave nuova da sola e la vecchia viene cancellata.
+   v332: in «Simula» c'è il PREVENTIVO (scelta predefinita; l'altra è «Giorno per giorno», la simulazione di prima): stipendio ipotetico del mese
+         meno le voci scritte a mano con la loro causale = quanto resta a fine mese. Dati a parte (chiave «preventivo_v1»): non usa e non cambia il Piano.
    Importi sempre in centesimi interi. Mesi come numero: anno*12 + (mese-1). */
 (function () {
   'use strict';
@@ -42616,7 +42689,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
   var TABS = ['simula', 'oggi', 'scaletta', 'mesi'];
   var S = { NOW: 0, LAST: 0, N: 0, committed: null, draft: null, selMi: 0, tab: 'simula', open: {}, showAll: false, chartIdx: 0, geo: null,
     raw: undefined, user: null, note: '', sh: null, lastFocus: null, lastType: 'fissa', seq: 0,
-    ld: {}, sday: 0, smi: null, sgeo: null };
+    ld: {}, sday: 0, smi: null, sgeo: null,
+    smode: 'prev', smInit: false, pvRaw: undefined, pvData: null, pvUser: undefined, pvUndo: null, pvWarned: false };
 
   /* ───────── motore ───────── */
   function active(v, mi) {
@@ -42948,6 +43022,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
 
   function renderBanner() {
     var c = changes(), b = $('#pnBanner'), root = $('#pnRoot');
+    if (S.tab === 'simula' && S.smode !== 'giorno') c = [];          // v332: nel Preventivo il riquadro del Piano non si vede (la prova resta, la ritrovi nelle altre viste)
     root.classList.toggle('pn-try', c.length > 0);
     if (!c.length) { b.hidden = true; if (b.firstChild) b.innerHTML = ''; return; }
     var txt = c.slice(0, 3).map(function (x) {
@@ -43244,13 +43319,187 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     $('#pnSimRead').innerHTML = '<b>' + dayLab(s.mi, d) + '</b> · ' + (dd.bal < 0 ? 'sei sotto di <b class="neg">' + eur(-dd.bal) + '</b>' : 'ti restano <b>' + eur(dd.bal) + '</b>') + '<br><span class="pn-rd">' + (out.length ? 'Esce: ' + out.join(' · ') : 'Non esce nulla') + '</span>';
   }
 
-  function render() { hz(); renderBanner(); renderOggi(); renderSim(); renderScaletta(); renderMesi(); saveDraft(); }
+  /* ───────── v332 · Preventivo del mese ─────────
+     Il conto più semplice: lo stipendio che pensi di prendere (può cambiare ogni mese) meno le voci che scrivi tu, ognuna con la sua causale,
+     = quanto ti resta (o ti manca) a fine mese. Non usa le voci del Piano e non lo cambia; non tocca la Rimanenza della Dashboard.
+     Dati: chiave «preventivo_v1», per profilo, salvata con save() (va da sola in backup, ZIP, cloud e ripristino); importi in centesimi interi:
+       { v: 1, mesi: { 'AAAA-MM': { salary, voci: [{ id, nome, importo }] } } }
+     Un mese mai toccato mostra il preventivo del mese prima più vicino; il primo in assoluto parte dallo stipendio del Piano, senza voci.
+     Il mese diventa «suo» appena cambi qualcosa (stipendio o una voce): da quel momento gli altri mesi non lo cambiano più.
+     La scelta «Preventivo / Giorno per giorno» resta solo su questo dispositivo (ew_bk_: fuori da cloud, backup e ZIP). */
+  var PV_KEY = 'preventivo_v1', PV_MAXV = 60, PV_KEEP = 36, SMKEY = 'ew_bk_piano_smode';
+  function pvMk(mi) { var m = mOf(mi) + 1; return yOf(mi) + '-' + (m < 10 ? '0' : '') + m; }
+  function pvMi(k) { var r = /^(\d{4})-(\d{2})$/.exec(String(k)); return (r && +r[2] >= 1 && +r[2] <= 12) ? mk(+r[1], +r[2]) : null; }
+  function pvName(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 40); }
+  function pvNormM(o) {
+    if (!o || typeof o !== 'object') return null;
+    var sal = ival(o.salary); if (sal === null || sal < 0 || sal > MAXC) sal = 0;
+    var seen = {}, voci = [];
+    (Array.isArray(o.voci) ? o.voci : []).forEach(function (v) {
+      if (!v || typeof v !== 'object' || voci.length >= PV_MAXV) return;
+      var id = String(v.id == null ? '' : v.id).slice(0, 48); if (!/^[A-Za-z0-9_-]+$/.test(id) || seen[id]) return;
+      var c = ival(v.importo); if (c === null || c < 0 || c > MAXC) c = 0;
+      seen[id] = 1; voci.push({ id: id, nome: pvName(v.nome), importo: c });
+    });
+    return { salary: sal, voci: voci };
+  }
+  function pvStoreKey() { try { return getKey(PV_KEY); } catch (e) { return 'tc_' + PV_KEY; } }
+  function pvRead() {
+    var raw = null, u = curUser(), o = null, mesi = {}, k, m;
+    try { raw = localStorage.getItem(pvStoreKey()); } catch (e) { raw = null; }
+    if (u !== S.pvUser) { S.pvUser = u; S.pvUndo = null; S.pvData = null; S.pvWarned = false; }
+    if (S.pvData && raw === S.pvRaw) return S.pvData;
+    try { o = raw ? JSON.parse(raw) : null; } catch (e) { o = null; }
+    if (o && o.v === 1 && o.mesi && typeof o.mesi === 'object') for (k in o.mesi) { if (pvMi(k) != null) { m = pvNormM(o.mesi[k]); if (m) mesi[k] = m; } }
+    S.pvRaw = raw; S.pvData = { mesi: mesi };
+    return S.pvData;
+  }
+  function pvFlush() { if (!pvBump.h) return; clearTimeout(pvBump.h); pvBump.h = 0; try { bumpVersion(); } catch (e) { } try { fbPushToCloud(); } catch (e) { } }
+  function pvBump() { clearTimeout(pvBump.h); pvBump.h = setTimeout(pvFlush, 900); }
+  function pvWrite(mesi) {
+    var min = S.NOW - PV_KEEP, out = {}, k, q, ok = false;
+    for (k in mesi) { q = pvMi(k); if (q != null && q >= min) out[k] = mesi[k]; }
+    try { ok = save(PV_KEY, { v: 1, mesi: out, savedAt: new Date().toISOString() }) !== false; } catch (e) { ok = false; }
+    S.pvData = { mesi: out };
+    if (ok) { try { S.pvRaw = localStorage.getItem(pvStoreKey()); } catch (e) { } pvBump(); }
+    else if (!S.pvWarned) { S.pvWarned = true; toast('Non sono riuscito a salvare il preventivo (memoria piena): per ora resta solo qui.'); }
+    return ok;
+  }
+  /* il preventivo che si vede in un mese: il suo, se c'è; se no quello del mese prima più vicino; se no uno nuovo con lo stipendio del Piano */
+  function pvGet(mi) {
+    var D = pvRead(), k = pvMk(mi), x, q, best = null, bq = null;
+    if (D.mesi[k]) return { mi: mi, own: true, from: null, salary: D.mesi[k].salary, voci: D.mesi[k].voci };
+    for (x in D.mesi) { q = pvMi(x); if (q != null && q < mi && (bq === null || q > bq)) { bq = q; best = x; } }
+    if (best) return { mi: mi, own: false, from: bq, salary: D.mesi[best].salary, voci: D.mesi[best].voci };
+    return { mi: mi, own: false, from: null, salary: (S.committed && S.committed.salary) || 0, voci: [] };
+  }
+  function pvFind(p, id) { for (var i = 0; i < p.voci.length; i++) if (p.voci[i].id === id) return p.voci[i]; return null; }
+  /* ogni modifica passa da qui: il mese diventa «suo» (una copia di quello che si vede), si cambia e si salva */
+  function pvEdit(mi, fn) {
+    var D = pvRead(), cur = pvGet(mi), m = { salary: cur.salary, voci: clone(cur.voci) }, all = {}, k;
+    fn(m);
+    for (k in D.mesi) all[k] = D.mesi[k];
+    all[pvMk(mi)] = pvNormM(m);
+    return pvWrite(all);
+  }
+  function pvCalc(p) {
+    var tot = 0; p.voci.forEach(function (v) { tot += v.importo; });
+    var margin = p.salary - tot, st = !(p.salary > 0) ? 'nosal' : (margin < 0 ? 'no' : (margin < tightLim(p.salary) ? 'tight' : 'ok'));
+    return { tot: tot, margin: margin, st: st, n: p.voci.length };
+  }
+  function pvWhen(mi) { var d = mi - S.NOW; return d === 0 ? 'mese in corso' : (d === 1 ? 'il mese prossimo' : (d > 1 ? 'fra ' + d + ' mesi' : 'mese passato')); }
+  /* il totale «🏠 Spese Fisse» della Dashboard per l'anno di quel mese (stessa funzione della Dashboard): solo per il tasto «＋ Spese fisse» */
+  function dashFixed(mi) { try { if (typeof getTotalFixedForYear === 'function') { var x = +getTotalFixedForYear(yOf(mi)); if (isFinite(x) && x > 0 && x * 100 <= MAXC) return Math.round(x * 100); } } catch (e) { } return 0; }
+
+  function renderPv() {
+    var box = $('#pnPvList'); if (!box) return;
+    var mi = S.selMi, p = pvGet(mi), c = pvCalc(p), vd = VERD[c.st], vst = c.st, m = MESI[mOf(mi)], h = '', i, v, lb, fx;
+    if (c.st !== 'nosal' && !p.voci.length) { vd = ['ⓘ', 'Aggiungi le uscite']; vst = 'empty'; }     // senza voci non si dice ancora «ce la fai»
+    var lab0 = $('#pnPvLab'), lh = esc(cap(lab(mi))) + '<small>' + pvWhen(mi) + '</small>'; if (lab0.innerHTML !== lh) lab0.innerHTML = lh;     // annuncia il mese solo quando cambia
+    $('#pnPvPrev').disabled = mi <= S.NOW; $('#pnPvNext').disabled = mi >= S.LAST;
+    var pill = $('#pnPvVerd'), ph = '<i aria-hidden="true">' + vd[0] + '</i> ' + vd[1]; pill.className = 'pn-vd ' + vst; if (pill.innerHTML !== ph) pill.innerHTML = ph;
+    var kk = $('#pnPvK'), nn = $('#pnPvN');
+    if (c.st === 'nosal') { kk.textContent = 'Scrivi nel preventivo lo stipendio che pensi di prendere'; nn.textContent = '—'; nn.classList.remove('neg'); }
+    else if (c.st === 'no') { kk.textContent = 'A fine ' + m + ' ti mancano'; nn.textContent = eur(-c.margin); nn.classList.add('neg'); }
+    else { kk.textContent = 'A fine ' + m + ' ti restano'; nn.textContent = eur(c.margin); nn.classList.remove('neg'); }
+    $('#pnPvS').innerHTML = (p.salary > 0 ? 'Stipendio <b>' + eur(p.salary) + '</b> − ' : '') + 'uscite <b>' + eur(c.tot) + '</b>';
+    var fr = $('#pnPvFrom'), ft = '';
+    if (!p.own && p.from != null) ft = 'Riparte dal preventivo di <b>' + esc(MESI[mOf(p.from)] + (yOf(p.from) !== yOf(mi) ? ' ' + yOf(p.from) : '')) + '</b>: se cambi qualcosa qui, quel mese resta com’è.';
+    else if (!p.own && p.salary > 0) ft = 'Lo stipendio viene dal Piano: cambialo se questo mese prendi una cifra diversa.';
+    if (fr.innerHTML !== ft) fr.innerHTML = ft;
+    fr.hidden = !ft;
+    $('#pnPvT').textContent = 'Preventivo di ' + m;
+
+    h += '<div class="pn-pvsal"><label for="pnPvSal"><span class="pn-vsal">💶 Stipendio del mese</span><span class="pn-vsub">quello che pensi di prendere</span></label>' +
+      '<input id="pnPvSal" class="pn-vamt" data-pv="sal" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0,00" value="' + (p.salary ? fmtIn(p.salary) : '') + '"></div>';
+    if (p.voci.length) {
+      h += '<div class="pn-pvhd" aria-hidden="true"><span>Causale</span><span>Importo €</span><span></span></div>';
+      for (i = 0; i < p.voci.length; i++) {
+        v = p.voci[i]; lb = v.nome || ('voce ' + (i + 1));
+        h += '<div class="pn-pvrow">' +
+          '<input class="pn-pvname" data-pv="nome" data-id="' + esc(v.id) + '" type="text" maxlength="40" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" placeholder="Causale" value="' + esc(v.nome) + '" aria-label="Causale della voce ' + (i + 1) + '">' +
+          '<input class="pn-vamt" data-pv="imp" data-id="' + esc(v.id) + '" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0,00" value="' + (v.importo ? fmtIn(v.importo) : '') + '" aria-label="Importo di ' + esc(lb) + ' in euro">' +
+          '<button type="button" class="pn-pvx" data-pn="pv-del" data-id="' + esc(v.id) + '" aria-label="Togli ' + esc(lb) + '">✕</button></div>';
+      }
+    } else {
+      fx = dashFixed(mi);
+      h += '<p class="pn-empty">Aggiungi le uscite del mese, ognuna con la sua causale. Per cominciare puoi toccare:</p><div class="pn-pvchips">' +
+        '<button type="button" class="pn-btn small" data-pn="pv-chip" data-name="Spese fisse"' + (fx ? ' data-imp="' + fx + '">＋ Spese fisse ' + eur(fx) : '>＋ Spese fisse') + '</button>' +
+        '<button type="button" class="pn-btn small" data-pn="pv-chip" data-name="Spesa">＋ Spesa</button>' +
+        '<button type="button" class="pn-btn small" data-pn="pv-chip" data-name="Extra">＋ Extra</button></div>' +
+        (fx ? '<p class="pn-hint">Spese fisse: lo stesso totale che vedi nella Dashboard.</p>' : '');
+    }
+    h += '<div class="pn-pvadd"><button type="button" class="pn-btn ghost small" data-pn="pv-add"' + (p.voci.length >= PV_MAXV ? ' disabled' : '') + '>＋ Aggiungi voce</button></div>';
+    h += '<div class="pn-pvtot"><span>Totale uscite</span><b>' + eur(c.tot) + '</b></div>';
+    if (c.st !== 'nosal') h += '<div class="pn-rim"><span>' + (c.margin < 0 ? 'A fine mese ti mancano' : 'A fine mese ti restano') + '</span><b class="' + (c.margin < 0 ? 'neg' : 'pos') + '">' + eur(Math.abs(c.margin)) + '</b></div>';
+    morph(box, h);
+  }
+  function pvFocus(id, what) {
+    var f = document.querySelector('#pnPvList [data-pv="' + what + '"][data-id="' + id + '"]');
+    if (f) { try { f.focus(); if (f.select) f.select(); } catch (e) { } }
+  }
+  function pvAdd(name, impC) {
+    var mi = S.selMi, p = pvGet(mi), id = 'p' + newId().slice(1), c = +impC > 0 && +impC <= MAXC ? Math.round(+impC) : 0;
+    if (p.voci.length >= PV_MAXV) { toast('In un mese ci stanno al massimo ' + PV_MAXV + ' voci.'); return; }
+    pvEdit(mi, function (m) { m.voci.push({ id: id, nome: pvName(name), importo: c }); });
+    renderPv();
+    if (!name) pvFocus(id, 'nome'); else if (!c) pvFocus(id, 'imp');      // subito, nel tocco: così su iPhone si apre la tastiera
+  }
+  function pvDel(id) {
+    var mi = S.selMi, p = pvGet(mi), v = pvFind(p, id); if (!v) return;
+    var idx = p.voci.indexOf(v), copy = clone(v);
+    pvEdit(mi, function (m) { m.voci = m.voci.filter(function (x) { return x.id !== id; }); });
+    S.pvUndo = { mi: mi, idx: idx, v: copy };
+    renderPv();
+    var t = $('#pnToast'); if (!t) return;
+    t.innerHTML = esc((copy.nome ? '«' + copy.nome + '» tolta' : 'Voce tolta') + ' dal preventivo.') + '<button type="button" class="pn-tbtn" data-pn="pv-undo">Rimetti</button>';
+    t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; S.pvUndo = null; }, 6000);
+  }
+  function pvUndo() {
+    var u = S.pvUndo, t = $('#pnToast'); S.pvUndo = null; if (t) { clearTimeout(toast.h); t.hidden = true; }
+    if (!u) return;
+    pvEdit(u.mi, function (m) { if (!pvFind(m, u.v.id) && m.voci.length < PV_MAXV) m.voci.splice(Math.min(u.idx, m.voci.length), 0, u.v); });
+    if (S.selMi !== u.mi && u.mi >= S.NOW && u.mi <= S.LAST) { S.selMi = u.mi; render(); } else renderPv();
+  }
+  /* scrittura nei campi: i conti si aggiornano mentre scrivi; quando esci dal campo l'importo si rimette in ordine («932,5» → «932,50») */
+  function pvInput(t, fin) {
+    var kind = t.getAttribute('data-pv'), id = t.getAttribute('data-id'), mi = S.selMi, p = pvGet(mi), v = id ? pvFind(p, id) : null, c, cur;
+    if (kind === 'nome') {
+      if (!v) return;
+      if (pvName(t.value) !== v.nome) pvEdit(mi, function (m) { var x = pvFind(m, id); if (x) x.nome = pvName(t.value); });
+      if (fin && t.value !== pvName(t.value)) t.value = pvName(t.value);
+    } else if (kind === 'sal' || kind === 'imp') {
+      if (kind === 'imp' && !v) return;
+      cur = kind === 'sal' ? p.salary : v.importo;
+      c = String(t.value).trim() === '' ? 0 : parseEur(t.value);
+      if (isNaN(c) || c < 0 || c > MAXC) { if (fin) t.value = cur ? fmtIn(cur) : ''; return; }       // mentre scrivi «12,» non cambia niente; uscendo torna l'ultimo valore buono
+      if (c !== cur) pvEdit(mi, function (m) { if (kind === 'sal') m.salary = c; else { var x = pvFind(m, id); if (x) x.importo = c; } });
+      if (fin) t.value = c ? fmtIn(c) : '';
+    } else return;
+    renderPv();
+  }
+  function smodeRead() { try { return localStorage.getItem(SMKEY) === 'giorno' ? 'giorno' : 'prev'; } catch (e) { return 'prev'; } }
+  function applySMode() {
+    var pv = S.smode !== 'giorno', a = $('#pnPv'), cap0 = $('#pnSModeCap'), l = document.querySelector('#pnV-simula > .pn-sim-l'), r = document.querySelector('#pnV-simula > .pn-sim-r');
+    if (a) a.hidden = !pv; if (l) l.hidden = pv; if (r) r.hidden = pv; if (cap0) cap0.hidden = pv;
+    var rw = $('#pnRereadW'); if (rw) rw.hidden = pv && S.tab === 'simula';               // «Cerca rate e voci nuove» riguarda il Piano
+    [].forEach.call(document.querySelectorAll('#pnSMode [data-m]'), function (b) { var on = b.getAttribute('data-m') === S.smode; if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on)); });
+  }
+  function setSMode(m) {
+    S.smode = m === 'giorno' ? 'giorno' : 'prev';
+    try { localStorage.setItem(SMKEY, S.smode); } catch (e) { }
+    applySMode(); renderBanner();
+    if (S.smode === 'giorno') drawSim();
+  }
+
+  function render() { hz(); renderBanner(); renderOggi(); renderSim(); renderPv(); applySMode(); renderScaletta(); renderMesi(); saveDraft(); }
   function setTab(t) {
     if (TABS.indexOf(t) < 0) t = 'simula';
     S.tab = t;
     TABS.forEach(function (k) { var on = k === t; $('#pnV-' + k).hidden = !on; var b = $('#pnT-' + k); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
     if (t === 'scaletta') drawChart();
     if (t === 'simula') drawSim();
+    applySMode();                                                     // v332
     if (S.committed) renderBanner();
   }
 
@@ -43468,14 +43717,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
       else if (a === 'ypage') { S.selMi = Math.max(S.NOW, Math.min(S.LAST, S.selMi + 12 * (+el.getAttribute('data-dir') || 0))); render(); }
       else if (a === 'usew') useWeekly();
       else if (a === 'note-ok') { S.note = ''; renderOggi(); renderSim(); }
+      else if (a === 'smode') setSMode(el.getAttribute('data-m'));                          // v332
+      else if (a === 'pv-add') pvAdd('', 0);
+      else if (a === 'pv-chip') pvAdd(el.getAttribute('data-name') || '', +el.getAttribute('data-imp') || 0);
+      else if (a === 'pv-del') pvDel(el.getAttribute('data-id'));
+      else if (a === 'pv-undo') pvUndo();
     });
     root.addEventListener('change', function (e) {
       var t = e.target;
+      if (t.getAttribute && t.getAttribute('data-pv')) { pvInput(t, true); return; }        // v332
       if (t.classList && t.classList.contains('pn-vamt')) { setAmount(t.getAttribute('data-id'), t.value, t); return; }
       if (t.id === 'pnShType') { onTypeChange(); return; }
       if (t.id === 'pnShStart' || t.id === 'pnShPer') { fieldsFor($('#pnShType').value); updateImpact(); }
     });
     root.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('.pn-sheet') && e.target.id !== 'pnShType') updateImpact(); });
+    root.addEventListener('input', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-pv')) pvInput(t, false); });   // v332
     root.addEventListener('keydown', function (e) {
       var sh = $('#pnSheet');
       if (e.key === 'Escape' && !sh.hidden) { closeSheet(); e.stopPropagation(); return; }
@@ -43488,6 +43744,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
         }
       }
       var tg = e.target;
+      if (tg && tg.getAttribute && tg.getAttribute('data-pv') === 'nome' && e.key === 'Enter') { pvFocus(tg.getAttribute('data-id'), 'imp'); e.preventDefault(); return; }   // v332: dalla causale all'importo
       if (tg && tg.classList && tg.classList.contains('pn-vamt') && e.key === 'Enter') tg.blur();
       if (tg && tg.id === 'pnSimChart') {
         if (e.key === 'ArrowRight') { setSimDay(S.sday + 1); e.preventDefault(); }
@@ -43517,12 +43774,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     if (window.ResizeObserver) { new ResizeObserver(redraw).observe(c); new ResizeObserver(redraw).observe(sc); new ResizeObserver(placeBanner).observe(root); }
     window.addEventListener('resize', redraw);
     /* la simulazione in corso si mette da parte quando l'app va in secondo piano o si chiude (iPhone: la chiude senza avviso) */
-    document.addEventListener('visibilitychange', function () { if (document.hidden) saveDraftNow(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { saveDraftNow(); pvFlush(); } });
     window.addEventListener('pagehide', saveDraftNow);
+    window.addEventListener('pagehide', pvFlush);
   }
 
   function onShow() {
-    try { wire(); sync(); render(); setTab(S.tab); }
+    try { wire(); if (!S.smInit) { S.smInit = true; S.smode = smodeRead(); } sync(); render(); setTab(S.tab); }
     catch (e) { try { console.error('Piano', e); } catch (_) { } }
   }
 
@@ -43534,7 +43792,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
       mk: mk, eur: eur, parseEur: parseEur, events: function () { return events(S.draft); }, importOld: importOld, normPlan: normPlan, KEY: KEY,
       // v330 · funzioni «pure»: lavorano sul piano che gli si passa, senza toccare dati né pagina
       monthOf: month, simMonth: simMonth, simYear: simYear, dim: dim, isLeap: isLeap, amountIn: amountIn, due: due, dayOf: dayOf, perOf: perOf,
-      render: function () { render(); }, setTab: function (t) { setTab(t); }, setNow: function (mi) { S.NOW = mi; }, sim: function (mi) { return simMonth(S.draft, mi); }, catList: catList, payList: payList, legacyDays: legacyDays
+      render: function () { render(); }, setTab: function (t) { setTab(t); },
+      pv: function (mi) { return pvGet(mi == null ? S.selMi : mi); }, pvCalc: pvCalc, pvKey: PV_KEY, smode: function (m) { if (m) setSMode(m); return S.smode; }, setNow: function (mi) { S.NOW = mi; }, sim: function (mi) { return simMonth(S.draft, mi); }, catList: catList, payList: payList, legacyDays: legacyDays
     }
   };
 })();
