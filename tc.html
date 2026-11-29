@@ -4,7 +4,7 @@
 <!-- AUTO-UPDATE: questo script gira prima di tutto, svuota la cache SW se la versione è cambiata -->
 <script>
 (function(){
-  var BUILD = '20261129-v333-stampa';
+  var BUILD = '20261129-v334-entrate';
   // Disabilita console.log in produzione (non su localhost)
   if(window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
     var _noop = function(){};
@@ -34770,6 +34770,13 @@ body.light{
 @media print{:is(html,#_).pv-printing,:is(html,#_).pv-printing body{background:#fff!important;background-image:none!important;color-scheme:light!important}
 :is(html,#_).pv-printing body{min-height:0!important;height:auto!important;padding:0!important;margin:0!important}
 :is(html,#_).pv-printing body::before,:is(html,#_).pv-printing body::after{content:none!important;display:none!important;background:none!important}}
+/* v334 · Entrate extra */
+:is(html,#_) body .pn-pvsec-e{padding:2px 0 10px;border-bottom:1px solid var(--hair)}
+:is(html,#_) body .pn-pvadd{flex-wrap:wrap;gap:8px}
+:is(html,#_) body .pn-pvsec-e .pn-pvadd{margin-top:6px}
+:is(html,#_) body #pnPvList .pn-pvrow.ent input.pn-vamt{color:var(--good)!important}
+:is(html,#_) body .pn-pvtot.pn-pvtot-u{border-top:0;margin-top:2px;padding-top:4px}
+#tc-print-frame.pvp .pvp-te{margin-bottom:18px!important}
 :is(html,#_) body .pn-tbtn{margin-left:8px;min-height:34px;padding:4px 12px;border:0;border-radius:10px;background:var(--ac-soft);color:var(--act);font-weight:700;font-size:13.5px}
 @media (max-width:420px){:is(html,#_) body .pn-pvhd,:is(html,#_) body .pn-pvrow{grid-template-columns:minmax(0,1fr) 96px 40px;gap:6px}
 :is(html,#_) body .pn-pvx{width:40px}}
@@ -37442,6 +37449,7 @@ var EWPW = (function () {
   var PAY_IC = { bancomat: '💳', contanti: '💵', satispay: '📱', revolut: '💜', tickets: '🎫', bonifico: '🏦', carta: '💳', sella: '🏦', klarna: '🅺', scalapay: '🔷' };
   var SRC = { manuale: 'Inserita a mano', sella: 'Banca Sella', satispay: 'Satispay', revolut: 'Revolut', tickets: 'Ticket' };
   var NEWS = [
+    { v: 'v334', d: '29 nov 2026', t: 'Preventivo: tredicesima ed entrate extra', x: 'Nel Preventivo, sotto lo stipendio, puoi aggiungere le entrate extra del mese, ognuna con la sua causale: la tredicesima, un rimborso, un regalo… Il conto diventa stipendio + entrate − uscite. A dicembre c’è anche il tasto «＋ Tredicesima». Le entrate extra valgono solo per il loro mese: il mese dopo riparte senza. Le trovi anche nella stampa e nel PDF. Il tasto per le spese ora si chiama «＋ Aggiungi uscita».' },
     { v: 'v333', d: '29 nov 2026', t: 'Preventivo: stampa o salva in PDF', x: 'Sotto il Preventivo (🧮 Piano › Simula) ci sono «🖨️ Stampa» e «📄 Scarica PDF»: preparano un foglio pulito con il mese, lo stipendio, le voci con la loro causale, il totale e quanto ti resta (o ti manca). Dalla finestra di stampa puoi anche scegliere «Salva come PDF». Su iPhone e iPad c’è un tasto solo, «📤 Stampa o salva PDF», che apre la condivisione: da lì lo stampi, lo salvi in File o lo mandi con Mail o WhatsApp. Il preventivo resta comunque salvato nell’app, mese per mese. Per preparare il PDF serve internet.' },
     { v: 'v332', d: '25 nov 2026', t: 'Simula: il preventivo del mese', x: 'Nel 🧮 Piano, scheda «Simula», c’è ora il Preventivo: scrivi lo stipendio che pensi di prendere (può cambiare ogni mese), poi le voci del mese, ognuna con la sua causale e il suo importo. L’app le somma, le toglie dallo stipendio e ti dice subito quanto ti resta, o quanto ti manca, a fine mese. Ogni mese ha il suo preventivo: un mese nuovo riparte da quello prima, e se lo cambi il mese prima resta com’è. Per cominciare puoi aggiungere con un tocco il totale delle spese fisse della Dashboard. La simulazione giorno per giorno con le voci del Piano c’è ancora: la scegli in alto, accanto a «Preventivo». Il preventivo non cambia il Piano né la Rimanenza della Dashboard.' },
     { v: 'v330', d: '21 nov 2026', t: 'Piano: simula il mese, giorno per giorno', x: 'Nel 🧮 Piano la prima scheda è «Simula»: metti lo stipendio e tutte le spese (fisse, rate, bollette, quelle future, cibo ed extra) con giorno del mese, categoria e metodo di pagamento, e vedi se arrivi a fine mese. Il grafico dice quanto ti resta ogni giorno e, se i soldi finiscono, quando. Il calendario è quello vero: 28 o 29 giorni a febbraio, 30 ad aprile, giugno, settembre e novembre, 31 negli altri. Ogni mese ha il suo verdetto (✓ ce la fai · ⚠ per poco · ✕ non ce la fai) e trovi la spesa divisa per categoria e per metodo di pagamento. Quello che provi resta una simulazione, anche se chiudi l’app, finché non premi «Conferma»: così diventa il tuo Piano. La Rimanenza reale della Dashboard non cambia né mentre simuli né dopo la conferma.' },
@@ -42619,6 +42627,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
    v332: in «Simula» c'è il PREVENTIVO (scelta predefinita; l'altra è «Giorno per giorno», la simulazione di prima): stipendio ipotetico del mese
          meno le voci scritte a mano con la loro causale = quanto resta a fine mese. Dati a parte (chiave «preventivo_v1»): non usa e non cambia il Piano.
    v333: il preventivo si stampa o si salva in PDF (foglio pulito; su iPhone/iPad dalla condivisione).
+   v334: nel preventivo anche le entrate extra (tredicesima, rimborsi…): stipendio + entrate − uscite. Non passano al mese dopo.
    Importi sempre in centesimi interi. Mesi come numero: anno*12 + (mese-1). */
 (function () {
   'use strict';
@@ -43348,29 +43357,34 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     $('#pnSimRead').innerHTML = '<b>' + dayLab(s.mi, d) + '</b> · ' + (dd.bal < 0 ? 'sei sotto di <b class="neg">' + eur(-dd.bal) + '</b>' : 'ti restano <b>' + eur(dd.bal) + '</b>') + '<br><span class="pn-rd">' + (out.length ? 'Esce: ' + out.join(' · ') : 'Non esce nulla') + '</span>';
   }
 
-  /* ───────── v332 · Preventivo del mese ─────────
-     Il conto più semplice: lo stipendio che pensi di prendere (può cambiare ogni mese) meno le voci che scrivi tu, ognuna con la sua causale,
-     = quanto ti resta (o ti manca) a fine mese. Non usa le voci del Piano e non lo cambia; non tocca la Rimanenza della Dashboard.
+  /* ───────── v332 · Preventivo del mese (v334: con le entrate extra) ─────────
+     Il conto più semplice: lo stipendio che pensi di prendere (può cambiare ogni mese) + le entrate extra del mese (tredicesima,
+     rimborsi…) − le uscite che scrivi tu, ognuna con la sua causale = quanto ti resta (o ti manca) a fine mese.
+     Non usa le voci del Piano e non lo cambia; non tocca la Rimanenza della Dashboard.
      Dati: chiave «preventivo_v1», per profilo, salvata con save() (va da sola in backup, ZIP, cloud e ripristino); importi in centesimi interi:
-       { v: 1, mesi: { 'AAAA-MM': { salary, voci: [{ id, nome, importo }] } } }
-     Un mese mai toccato mostra il preventivo del mese prima più vicino; il primo in assoluto parte dallo stipendio del Piano, senza voci.
-     Il mese diventa «suo» appena cambi qualcosa (stipendio o una voce): da quel momento gli altri mesi non lo cambiano più.
+       { v: 1, mesi: { 'AAAA-MM': { salary, voci: [{ id, nome, importo }], entrate: [{ id, nome, importo }] } } }   («voci» = uscite)
+     Un mese mai toccato mostra il preventivo del mese prima più vicino: stipendio e uscite sì, entrate extra no (di solito sono di quel
+     mese, come la tredicesima a dicembre). Il primo in assoluto parte dallo stipendio del Piano, senza voci.
+     Il mese diventa «suo» appena cambi qualcosa: da quel momento gli altri mesi non lo cambiano più.
      La scelta «Preventivo / Giorno per giorno» resta solo su questo dispositivo (ew_bk_: fuori da cloud, backup e ZIP). */
   var PV_KEY = 'preventivo_v1', PV_MAXV = 60, PV_KEEP = 36, SMKEY = 'ew_bk_piano_smode';
   function pvMk(mi) { var m = mOf(mi) + 1; return yOf(mi) + '-' + (m < 10 ? '0' : '') + m; }
   function pvMi(k) { var r = /^(\d{4})-(\d{2})$/.exec(String(k)); return (r && +r[2] >= 1 && +r[2] <= 12) ? mk(+r[1], +r[2]) : null; }
   function pvName(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 40); }
+  function pvNormL(arr) {
+    var seen = {}, out = [];
+    (Array.isArray(arr) ? arr : []).forEach(function (v) {
+      if (!v || typeof v !== 'object' || out.length >= PV_MAXV) return;
+      var id = String(v.id == null ? '' : v.id).slice(0, 48); if (!/^[A-Za-z0-9_-]+$/.test(id) || seen[id]) return;
+      var c = ival(v.importo); if (c === null || c < 0 || c > MAXC) c = 0;
+      seen[id] = 1; out.push({ id: id, nome: pvName(v.nome), importo: c });
+    });
+    return out;
+  }
   function pvNormM(o) {
     if (!o || typeof o !== 'object') return null;
     var sal = ival(o.salary); if (sal === null || sal < 0 || sal > MAXC) sal = 0;
-    var seen = {}, voci = [];
-    (Array.isArray(o.voci) ? o.voci : []).forEach(function (v) {
-      if (!v || typeof v !== 'object' || voci.length >= PV_MAXV) return;
-      var id = String(v.id == null ? '' : v.id).slice(0, 48); if (!/^[A-Za-z0-9_-]+$/.test(id) || seen[id]) return;
-      var c = ival(v.importo); if (c === null || c < 0 || c > MAXC) c = 0;
-      seen[id] = 1; voci.push({ id: id, nome: pvName(v.nome), importo: c });
-    });
-    return { salary: sal, voci: voci };
+    return { salary: sal, voci: pvNormL(o.voci), entrate: pvNormL(o.entrate) };
   }
   function pvStoreKey() { try { return getKey(PV_KEY); } catch (e) { return 'tc_' + PV_KEY; } }
   function pvRead() {
@@ -43394,36 +43408,45 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     else if (!S.pvWarned) { S.pvWarned = true; toast('Non sono riuscito a salvare il preventivo (memoria piena): per ora resta solo qui.'); }
     return ok;
   }
-  /* il preventivo che si vede in un mese: il suo, se c'è; se no quello del mese prima più vicino; se no uno nuovo con lo stipendio del Piano */
+  /* il preventivo che si vede in un mese: il suo, se c'è; se no quello del mese prima più vicino (senza le sue entrate extra);
+     se no uno nuovo con lo stipendio del Piano */
   function pvGet(mi) {
     var D = pvRead(), k = pvMk(mi), x, q, best = null, bq = null;
-    if (D.mesi[k]) return { mi: mi, own: true, from: null, salary: D.mesi[k].salary, voci: D.mesi[k].voci };
+    if (D.mesi[k]) return { mi: mi, own: true, from: null, fromEnt: false, salary: D.mesi[k].salary, voci: D.mesi[k].voci, entrate: D.mesi[k].entrate };
     for (x in D.mesi) { q = pvMi(x); if (q != null && q < mi && (bq === null || q > bq)) { bq = q; best = x; } }
-    if (best) return { mi: mi, own: false, from: bq, salary: D.mesi[best].salary, voci: D.mesi[best].voci };
-    return { mi: mi, own: false, from: null, salary: (S.committed && S.committed.salary) || 0, voci: [] };
+    if (best) return { mi: mi, own: false, from: bq, fromEnt: D.mesi[best].entrate.length > 0, salary: D.mesi[best].salary, voci: D.mesi[best].voci, entrate: [] };
+    return { mi: mi, own: false, from: null, fromEnt: false, salary: (S.committed && S.committed.salary) || 0, voci: [], entrate: [] };
   }
-  function pvFind(p, id) { for (var i = 0; i < p.voci.length; i++) if (p.voci[i].id === id) return p.voci[i]; return null; }
+  function pvList(p, k) { return k === 'entrate' ? p.entrate : p.voci; }
+  function pvFind(p, id, k) { var L = pvList(p, k); for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
   /* ogni modifica passa da qui: il mese diventa «suo» (una copia di quello che si vede), si cambia e si salva */
   function pvEdit(mi, fn) {
-    var D = pvRead(), cur = pvGet(mi), m = { salary: cur.salary, voci: clone(cur.voci) }, all = {}, k;
+    var D = pvRead(), cur = pvGet(mi), m = { salary: cur.salary, voci: clone(cur.voci), entrate: clone(cur.entrate) }, all = {}, k;
     fn(m);
     for (k in D.mesi) all[k] = D.mesi[k];
     all[pvMk(mi)] = pvNormM(m);
     return pvWrite(all);
   }
   function pvCalc(p) {
-    var tot = 0; p.voci.forEach(function (v) { tot += v.importo; });
-    var margin = p.salary - tot, st = !(p.salary > 0) ? 'nosal' : (margin < 0 ? 'no' : (margin < tightLim(p.salary) ? 'tight' : 'ok'));
-    return { tot: tot, margin: margin, st: st, n: p.voci.length };
+    var tot = 0, ent = 0; p.voci.forEach(function (v) { tot += v.importo; }); p.entrate.forEach(function (v) { ent += v.importo; });
+    var inc = p.salary + ent, margin = inc - tot, st = !(inc > 0) ? 'nosal' : (margin < 0 ? 'no' : (margin < tightLim(inc) ? 'tight' : 'ok'));
+    return { tot: tot, ent: ent, inc: inc, margin: margin, st: st, n: p.voci.length };
   }
   function pvWhen(mi) { var d = mi - S.NOW; return d === 0 ? 'mese in corso' : (d === 1 ? 'il mese prossimo' : (d > 1 ? 'fra ' + d + ' mesi' : 'mese passato')); }
   /* il totale «🏠 Spese Fisse» della Dashboard per l'anno di quel mese (stessa funzione della Dashboard): solo per il tasto «＋ Spese fisse» */
   function dashFixed(mi) { try { if (typeof getTotalFixedForYear === 'function') { var x = +getTotalFixedForYear(yOf(mi)); if (isFinite(x) && x > 0 && x * 100 <= MAXC) return Math.round(x * 100); } } catch (e) { } return 0; }
 
+  function pvRow(v, i, k) {
+    var e = k === 'entrate', lb = v.nome || ((e ? 'entrata ' : 'voce ') + (i + 1));
+    return '<div class="pn-pvrow' + (e ? ' ent' : '') + '">' +
+      '<input class="pn-pvname" data-pv="' + (e ? 'enome' : 'nome') + '" data-id="' + esc(v.id) + '" type="text" maxlength="40" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" placeholder="Causale" value="' + esc(v.nome) + '" aria-label="Causale ' + (e ? 'dell’entrata ' : 'della voce ') + (i + 1) + '">' +
+      '<input class="pn-vamt" data-pv="' + (e ? 'eimp' : 'imp') + '" data-id="' + esc(v.id) + '" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0,00" value="' + (v.importo ? fmtIn(v.importo) : '') + '" aria-label="Importo di ' + esc(lb) + ' in euro">' +
+      '<button type="button" class="pn-pvx" data-pn="pv-del" data-k="' + (e ? 'entrate' : 'voci') + '" data-id="' + esc(v.id) + '" aria-label="Togli ' + esc(lb) + '">✕</button></div>';
+  }
   function renderPv() {
     var box = $('#pnPvList'); if (!box) return;
-    var mi = S.selMi, p = pvGet(mi), c = pvCalc(p), vd = VERD[c.st], vst = c.st, m = MESI[mOf(mi)], h = '', i, v, lb, fx;
-    if (c.st !== 'nosal' && !p.voci.length) { vd = ['ⓘ', 'Aggiungi le uscite']; vst = 'empty'; }     // senza voci non si dice ancora «ce la fai»
+    var mi = S.selMi, p = pvGet(mi), c = pvCalc(p), vd = VERD[c.st], vst = c.st, m = MESI[mOf(mi)], h = '', i, fx;
+    if (c.st !== 'nosal' && !p.voci.length) { vd = ['ⓘ', 'Aggiungi le uscite']; vst = 'empty'; }     // senza uscite non si dice ancora «ce la fai»
     var lab0 = $('#pnPvLab'), lh = esc(cap(lab(mi))) + '<small>' + pvWhen(mi) + '</small>'; if (lab0.innerHTML !== lh) lab0.innerHTML = lh;     // annuncia il mese solo quando cambia
     $('#pnPvPrev').disabled = mi <= S.NOW; $('#pnPvNext').disabled = mi >= S.LAST;
     var pill = $('#pnPvVerd'), ph = '<i aria-hidden="true">' + vd[0] + '</i> ' + vd[1]; pill.className = 'pn-vd ' + vst; if (pill.innerHTML !== ph) pill.innerHTML = ph;
@@ -43431,9 +43454,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     if (c.st === 'nosal') { kk.textContent = 'Scrivi nel preventivo lo stipendio che pensi di prendere'; nn.textContent = '—'; nn.classList.remove('neg'); }
     else if (c.st === 'no') { kk.textContent = 'A fine ' + m + ' ti mancano'; nn.textContent = eur(-c.margin); nn.classList.add('neg'); }
     else { kk.textContent = 'A fine ' + m + ' ti restano'; nn.textContent = eur(c.margin); nn.classList.remove('neg'); }
-    $('#pnPvS').innerHTML = (p.salary > 0 ? 'Stipendio <b>' + eur(p.salary) + '</b> − ' : '') + 'uscite <b>' + eur(c.tot) + '</b>';
+    var sp = [];
+    if (p.salary > 0) sp.push('Stipendio <b>' + eur(p.salary) + '</b>');
+    if (c.ent > 0) sp.push((sp.length ? '+ entrate' : 'Entrate') + ' <b>' + eur(c.ent) + '</b>');
+    sp.push((sp.length ? '− uscite' : 'Uscite') + ' <b>' + eur(c.tot) + '</b>');
+    $('#pnPvS').innerHTML = sp.join(' ');
     var fr = $('#pnPvFrom'), ft = '';
-    if (!p.own && p.from != null) ft = 'Riparte dal preventivo di <b>' + esc(MESI[mOf(p.from)] + (yOf(p.from) !== yOf(mi) ? ' ' + yOf(p.from) : '')) + '</b>: se cambi qualcosa qui, quel mese resta com’è.';
+    if (!p.own && p.from != null) ft = 'Riparte dal preventivo di <b>' + esc(MESI[mOf(p.from)] + (yOf(p.from) !== yOf(mi) ? ' ' + yOf(p.from) : '')) + '</b>' + (p.fromEnt ? ', senza le entrate extra' : '') + ': se cambi qualcosa qui, quel mese resta com’è.';
     else if (!p.own && p.salary > 0) ft = 'Lo stipendio viene dal Piano: cambialo se questo mese prendi una cifra diversa.';
     if (fr.innerHTML !== ft) fr.innerHTML = ft;
     fr.hidden = !ft;
@@ -43441,15 +43468,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
 
     h += '<div class="pn-pvsal"><label for="pnPvSal"><span class="pn-vsal">💶 Stipendio del mese</span><span class="pn-vsub">quello che pensi di prendere</span></label>' +
       '<input id="pnPvSal" class="pn-vamt" data-pv="sal" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0,00" value="' + (p.salary ? fmtIn(p.salary) : '') + '"></div>';
+    // v334: entrate extra (tredicesima, rimborsi…)
+    h += '<div class="pn-pvsec-e">';
+    if (p.entrate.length) {
+      h += '<div class="pn-pvhd" aria-hidden="true"><span>Entrate extra</span><span>Importo €</span><span></span></div>';
+      for (i = 0; i < p.entrate.length; i++) h += pvRow(p.entrate[i], i, 'entrate');
+    }
+    h += '<div class="pn-pvadd">' + (!p.entrate.length && mOf(mi) === 11 ? '<button type="button" class="pn-btn small" data-pn="pv-echip" data-name="Tredicesima">＋ Tredicesima</button>' : '') +
+      '<button type="button" class="pn-btn ghost small" data-pn="pv-eadd"' + (p.entrate.length >= PV_MAXV ? ' disabled' : '') + '>＋ Aggiungi entrata</button></div></div>';
+    // uscite
     if (p.voci.length) {
-      h += '<div class="pn-pvhd" aria-hidden="true"><span>Causale</span><span>Importo €</span><span></span></div>';
-      for (i = 0; i < p.voci.length; i++) {
-        v = p.voci[i]; lb = v.nome || ('voce ' + (i + 1));
-        h += '<div class="pn-pvrow">' +
-          '<input class="pn-pvname" data-pv="nome" data-id="' + esc(v.id) + '" type="text" maxlength="40" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" placeholder="Causale" value="' + esc(v.nome) + '" aria-label="Causale della voce ' + (i + 1) + '">' +
-          '<input class="pn-vamt" data-pv="imp" data-id="' + esc(v.id) + '" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0,00" value="' + (v.importo ? fmtIn(v.importo) : '') + '" aria-label="Importo di ' + esc(lb) + ' in euro">' +
-          '<button type="button" class="pn-pvx" data-pn="pv-del" data-id="' + esc(v.id) + '" aria-label="Togli ' + esc(lb) + '">✕</button></div>';
-      }
+      h += '<div class="pn-pvhd" aria-hidden="true"><span>Uscite</span><span>Importo €</span><span></span></div>';
+      for (i = 0; i < p.voci.length; i++) h += pvRow(p.voci[i], i, 'voci');
     } else {
       fx = dashFixed(mi);
       h += '<p class="pn-empty">Aggiungi le uscite del mese, ognuna con la sua causale. Per cominciare puoi toccare:</p><div class="pn-pvchips">' +
@@ -43458,10 +43488,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
         '<button type="button" class="pn-btn small" data-pn="pv-chip" data-name="Extra">＋ Extra</button></div>' +
         (fx ? '<p class="pn-hint">Spese fisse: lo stesso totale che vedi nella Dashboard.</p>' : '');
     }
-    h += '<div class="pn-pvadd"><button type="button" class="pn-btn ghost small" data-pn="pv-add"' + (p.voci.length >= PV_MAXV ? ' disabled' : '') + '>＋ Aggiungi voce</button></div>';
-    h += '<div class="pn-pvtot"><span>Totale uscite</span><b>' + eur(c.tot) + '</b></div>';
+    h += '<div class="pn-pvadd"><button type="button" class="pn-btn ghost small" data-pn="pv-add"' + (p.voci.length >= PV_MAXV ? ' disabled' : '') + '>＋ Aggiungi uscita</button></div>';
+    if (c.ent > 0) h += '<div class="pn-pvtot"><span>Stipendio + entrate</span><b>' + eur(c.inc) + '</b></div>';
+    h += '<div class="pn-pvtot' + (c.ent > 0 ? ' pn-pvtot-u' : '') + '"><span>Totale uscite</span><b>' + eur(c.tot) + '</b></div>';
     if (c.st !== 'nosal') h += '<div class="pn-rim"><span>' + (c.margin < 0 ? 'A fine mese ti mancano' : 'A fine mese ti restano') + '</span><b class="' + (c.margin < 0 ? 'neg' : 'pos') + '">' + eur(Math.abs(c.margin)) + '</b></div>';
-    if (pvVoci(p).length) {                                                                   // v333: stampa / PDF
+    if (pvVoci(p).length || pvEnt(p).length) {                                                // v333: stampa / PDF
       var ios = isIOSDev();
       h += '<div class="pn-pvout">' + (ios ? '<button type="button" class="pn-btn small" data-pn="pv-share">📤 Stampa o salva PDF</button>'
         : '<button type="button" class="pn-btn small" data-pn="pv-print">🖨️ Stampa</button><button type="button" class="pn-btn small" data-pn="pv-pdf">📄 Scarica PDF</button>') + '</div>';
@@ -43476,42 +43507,45 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     var f = document.querySelector('#pnPvList [data-pv="' + what + '"][data-id="' + id + '"]');
     if (f) { try { f.focus(); if (f.select) f.select(); } catch (e) { } }
   }
-  function pvAdd(name, impC) {
-    var mi = S.selMi, p = pvGet(mi), id = 'p' + newId().slice(1), c = +impC > 0 && +impC <= MAXC ? Math.round(+impC) : 0;
-    if (p.voci.length >= PV_MAXV) { toast('In un mese ci stanno al massimo ' + PV_MAXV + ' voci.'); return; }
-    pvEdit(mi, function (m) { m.voci.push({ id: id, nome: pvName(name), importo: c }); });
+  function pvAdd(name, impC, k) {
+    k = k === 'entrate' ? 'entrate' : 'voci';
+    var e = k === 'entrate', mi = S.selMi, p = pvGet(mi), id = (e ? 'e' : 'p') + newId().slice(1), c = +impC > 0 && +impC <= MAXC ? Math.round(+impC) : 0;
+    if (pvList(p, k).length >= PV_MAXV) { toast('In un mese ci stanno al massimo ' + PV_MAXV + (e ? ' entrate.' : ' voci.')); return; }
+    pvEdit(mi, function (m) { m[k].push({ id: id, nome: pvName(name), importo: c }); });
     renderPv();
-    if (!name) pvFocus(id, 'nome'); else if (!c) pvFocus(id, 'imp');      // subito, nel tocco: così su iPhone si apre la tastiera
+    if (!name) pvFocus(id, e ? 'enome' : 'nome'); else if (!c) pvFocus(id, e ? 'eimp' : 'imp');      // subito, nel tocco: così su iPhone si apre la tastiera
   }
-  function pvDel(id) {
-    var mi = S.selMi, p = pvGet(mi), v = pvFind(p, id); if (!v) return;
-    var idx = p.voci.indexOf(v), copy = clone(v);
-    pvEdit(mi, function (m) { m.voci = m.voci.filter(function (x) { return x.id !== id; }); });
-    S.pvUndo = { mi: mi, idx: idx, v: copy };
+  function pvDel(id, k) {
+    k = k === 'entrate' ? 'entrate' : 'voci';
+    var mi = S.selMi, p = pvGet(mi), v = pvFind(p, id, k); if (!v) return;
+    var idx = pvList(p, k).indexOf(v), copy = clone(v);
+    pvEdit(mi, function (m) { m[k] = m[k].filter(function (x) { return x.id !== id; }); });
+    S.pvUndo = { mi: mi, idx: idx, v: copy, k: k };
     renderPv();
     var t = $('#pnToast'); if (!t) return;
-    t.innerHTML = esc((copy.nome ? '«' + copy.nome + '» tolta' : 'Voce tolta') + ' dal preventivo.') + '<button type="button" class="pn-tbtn" data-pn="pv-undo">Rimetti</button>';
+    t.innerHTML = esc((copy.nome ? '«' + copy.nome + '» tolta' : (k === 'entrate' ? 'Entrata tolta' : 'Voce tolta')) + ' dal preventivo.') + '<button type="button" class="pn-tbtn" data-pn="pv-undo">Rimetti</button>';
     t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; S.pvUndo = null; }, 6000);
   }
   function pvUndo() {
     var u = S.pvUndo, t = $('#pnToast'); S.pvUndo = null; if (t) { clearTimeout(toast.h); t.hidden = true; }
     if (!u) return;
-    pvEdit(u.mi, function (m) { if (!pvFind(m, u.v.id) && m.voci.length < PV_MAXV) m.voci.splice(Math.min(u.idx, m.voci.length), 0, u.v); });
+    pvEdit(u.mi, function (m) { var L = m[u.k === 'entrate' ? 'entrate' : 'voci']; if (!pvFind(m, u.v.id, u.k) && L.length < PV_MAXV) L.splice(Math.min(u.idx, L.length), 0, u.v); });
     if (S.selMi !== u.mi && u.mi >= S.NOW && u.mi <= S.LAST) { S.selMi = u.mi; render(); } else renderPv();
   }
   /* scrittura nei campi: i conti si aggiornano mentre scrivi; quando esci dal campo l'importo si rimette in ordine («932,5» → «932,50») */
   function pvInput(t, fin) {
-    var kind = t.getAttribute('data-pv'), id = t.getAttribute('data-id'), mi = S.selMi, p = pvGet(mi), v = id ? pvFind(p, id) : null, c, cur;
-    if (kind === 'nome') {
+    var kind = t.getAttribute('data-pv'), id = t.getAttribute('data-id'), mi = S.selMi, p = pvGet(mi),
+      k = (kind === 'enome' || kind === 'eimp') ? 'entrate' : 'voci', v = id ? pvFind(p, id, k) : null, c, cur;
+    if (kind === 'nome' || kind === 'enome') {
       if (!v) return;
-      if (pvName(t.value) !== v.nome) pvEdit(mi, function (m) { var x = pvFind(m, id); if (x) x.nome = pvName(t.value); });
+      if (pvName(t.value) !== v.nome) pvEdit(mi, function (m) { var x = pvFind(m, id, k); if (x) x.nome = pvName(t.value); });
       if (fin && t.value !== pvName(t.value)) t.value = pvName(t.value);
-    } else if (kind === 'sal' || kind === 'imp') {
-      if (kind === 'imp' && !v) return;
+    } else if (kind === 'sal' || kind === 'imp' || kind === 'eimp') {
+      if (kind !== 'sal' && !v) return;
       cur = kind === 'sal' ? p.salary : v.importo;
       c = String(t.value).trim() === '' ? 0 : parseEur(t.value);
       if (isNaN(c) || c < 0 || c > MAXC) { if (fin) t.value = cur ? fmtIn(cur) : ''; return; }       // mentre scrivi «12,» non cambia niente; uscendo torna l'ultimo valore buono
-      if (c !== cur) pvEdit(mi, function (m) { if (kind === 'sal') m.salary = c; else { var x = pvFind(m, id); if (x) x.importo = c; } });
+      if (c !== cur) pvEdit(mi, function (m) { if (kind === 'sal') m.salary = c; else { var x = pvFind(m, id, k); if (x) x.importo = c; } });
       if (fin) t.value = c ? fmtIn(c) : '';
     } else return;
     renderPv();
@@ -43541,6 +43575,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
   var JSPDF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
   function isIOSDev() { try { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch (e) { return false; } }
   function pvVoci(p) { return p.voci.filter(function (x) { return x.nome || x.importo; }); }
+  function pvEnt(p) { return p.entrate.filter(function (x) { return x.nome || x.importo; }); }
   function pvLoadPdf() {
     if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
     if (pvLoadPdf.p) return pvLoadPdf.p;
@@ -43560,19 +43595,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     var p = pvGet(mi), c = pvCalc(p), m = MESI[mOf(mi)], now = new Date(), who = '', res = null, v = VERD[c.st];
     try { who = (typeof currentUser !== 'undefined' && currentUser && currentUser.name) ? String(currentUser.name).slice(0, 60) : ''; } catch (e) { who = ''; }
     if (c.st !== 'nosal') res = c.margin < 0 ? { cls: 'neg', lab: 'A fine ' + m + ' ti mancano', val: eur(-c.margin) } : { cls: 'pos', lab: 'A fine ' + m + ' ti restano', val: eur(c.margin) };
+    function rows(L, empty) { return L.map(function (x) { return { nome: x.nome || empty, importo: x.importo }; }); }
     return { title: 'Preventivo di ' + lab(mi), file: 'Preventivo_' + m + '_' + yOf(mi) + '.pdf', who: who,
       date: now.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }),
       time: now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
-      salary: p.salary, tot: c.tot, res: res, st: c.st, verd: v ? v[1] : '', sym: v ? v[0] : '', vcls: { ok: 'pos', tight: 'warn', no: 'neg' }[c.st] || '',
-      voci: pvVoci(p).map(function (x) { return { nome: x.nome || 'Senza causale', importo: x.importo }; }) };
+      salary: p.salary, tot: c.tot, ent: c.ent, inc: c.inc, res: res, st: c.st, verd: v ? v[1] : '', sym: v ? v[0] : '', vcls: { ok: 'pos', tight: 'warn', no: 'neg' }[c.st] || '',
+      entrate: rows(pvEnt(p), 'Entrata senza causale'), voci: rows(pvVoci(p), 'Senza causale') };
   }
   function pvPrintHtml(d) {
-    var rows = '';
+    var rows = '', rowsE = '';
+    d.entrate.forEach(function (v) { rowsE += '<tr><td>' + esc(v.nome) + '</td><td class="n">' + eur(v.importo) + '</td></tr>'; });
     d.voci.forEach(function (v) { rows += '<tr><td>' + esc(v.nome) + '</td><td class="n">' + eur(v.importo) + '</td></tr>'; });
     return '<div class="pvp-h"><div><h1>' + esc(d.title) + '</h1>' + (d.who ? '<small>' + esc(d.who) + '</small>' : '') + '</div>' +
       '<small class="pvp-hr">TRAD.CLAB<br>' + esc(d.date) + '</small></div>' +
       '<table class="pvp-s"><tbody><tr><td>Stipendio del mese</td><td class="n">' + eur(d.salary) + '</td></tr></tbody></table>' +
-      '<table class="pvp-t"><thead><tr><th>Causale</th><th class="n">Importo</th></tr></thead><tbody>' + rows +
+      (d.entrate.length ? '<table class="pvp-t pvp-te"><thead><tr><th>Entrate extra</th><th class="n">Importo</th></tr></thead><tbody>' + rowsE +
+        '<tr class="pvp-tot"><td>Stipendio + entrate</td><td class="n">' + eur(d.inc) + '</td></tr></tbody></table>' : '') +
+      '<table class="pvp-t"><thead><tr><th>Uscite</th><th class="n">Importo</th></tr></thead><tbody>' + rows +
       '<tr class="pvp-tot"><td>Totale uscite</td><td class="n">' + eur(d.tot) + '</td></tr>' +
       (d.res ? '<tr class="pvp-res ' + d.res.cls + '"><td>' + esc(d.res.lab) + '</td><td class="n">' + d.res.val + '</td></tr>' : '') + '</tbody></table>' +
       (d.verd ? '<p class="pvp-v"><b class="' + d.vcls + '">' + esc(d.sym + ' ' + d.verd) + '</b></p>' : '') +
@@ -43593,9 +43632,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     S.pvPrinting = true;
     try { window.print(); } catch (e) { pvPrintClean(); toast('La finestra di stampa non si è aperta.'); }
   }
-  /* PDF: testo vero (si può cercare e copiare), A4, più pagine se le voci sono tante */
-  var PDF_RX = /[^ -~ -ÿ€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g;
-  function pdfT(s) { return String(s == null ? '' : s).replace(/−/g, '-').replace(PDF_RX, '').replace(/\s+/g, ' ').trim(); }
+  /* PDF: testo vero (si può cercare e copiare), A4, più pagine se le voci sono tante.
+     Il carattere standard dei PDF ha solo l'alfabeto latino (con accenti, €, virgolette…): il resto (emoji) si toglie. */
+  var PDF_RX = /[^\u0020-\u007e\u00a0-\u00ff\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178]/g;
+  function pdfT(s) { return String(s == null ? '' : s).replace(/\u2212/g, '-').replace(PDF_RX, '').replace(/\s+/g, ' ').trim(); }
   function pvPdf(J, d) {
     var doc = new J({ unit: 'mm', format: 'a4' }), W = 210, H = 297, L = 20, R = W - 20, y,
       INK = [17, 17, 17], MUTE = [128, 128, 128], GOLD = [201, 168, 76], HAIR = [228, 228, 228], MID = [185, 185, 185],
@@ -43604,7 +43644,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     function f(w, sz) { doc.setFont('helvetica', w); doc.setFontSize(sz); }
     function rule(yy, c, lw) { doc.setDrawColor(c[0], c[1], c[2]); doc.setLineWidth(lw); doc.line(L, yy, R, yy); }
     function fit(t, w) { t = pdfT(t) || 'Senza causale'; if (doc.getTextWidth(t) <= w) return t; while (t.length > 1 && doc.getTextWidth(t + '…') > w) t = t.slice(0, -1); return t + '…'; }
-    function thead(yy) { f('bold', 7.5); ink(MUTE); doc.text('CAUSALE', L, yy); doc.text('IMPORTO', R, yy, { align: 'right' }); rule(yy + 2.2, GOLD, 0.5); return yy + 9; }
+    function thead(yy, lab0) { f('bold', 7.5); ink(MUTE); doc.text(lab0, L, yy); doc.text('IMPORTO', R, yy, { align: 'right' }); rule(yy + 2.2, GOLD, 0.5); return yy + 9; }
+    function list(L0, lab0) {                                           // le righe, con l'intestazione ripetuta se si va a pagina nuova
+      y = thead(y, lab0);
+      L0.forEach(function (v) {
+        if (y > H - 34) { doc.addPage(); y = thead(26, lab0); }
+        f('normal', 11); ink(INK); doc.text(fit(v.nome, R - L - 42), L, y); doc.text(pdfT(eur(v.importo)), R, y, { align: 'right' });
+        rule(y + 3, HAIR, 0.25); y += 8.5;
+      });
+      if (y > H - 52) { doc.addPage(); y = 34; }
+      rule(y - 5.5, MID, 0.45); y += 2.5;
+    }
     doc.setProperties({ title: pdfT(d.title), subject: 'Preventivo del mese', creator: 'TRAD.CLAB' });
     f('bold', 19); ink(INK); doc.text(fit(d.title, R - L - 50), L, 26);
     f('normal', 9); ink(MUTE); doc.text('TRAD.CLAB', R, 21, { align: 'right' }); doc.text(pdfT(d.date), R, 26, { align: 'right' });
@@ -43612,14 +43662,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     rule(35.5, GOLD, 0.8);
     y = 47;
     f('bold', 12.5); ink(INK); doc.text('Stipendio del mese', L, y); doc.text(pdfT(eur(d.salary)), R, y, { align: 'right' });
-    y = thead(y + 12);
-    d.voci.forEach(function (v) {
-      if (y > H - 34) { doc.addPage(); y = thead(26); }
-      f('normal', 11); ink(INK); doc.text(fit(v.nome, R - L - 42), L, y); doc.text(pdfT(eur(v.importo)), R, y, { align: 'right' });
-      rule(y + 3, HAIR, 0.25); y += 8.5;
-    });
-    if (y > H - 52) { doc.addPage(); y = 34; }
-    rule(y - 5.5, MID, 0.45); y += 2.5;
+    y += 12;
+    if (d.entrate.length) {
+      list(d.entrate, 'ENTRATE EXTRA');
+      f('bold', 12); ink(INK); doc.text('Stipendio + entrate', L, y); doc.text(pdfT(eur(d.inc)), R, y, { align: 'right' });
+      y += 14;
+    }
+    list(d.voci, 'USCITE');
     f('bold', 12); ink(INK); doc.text('Totale uscite', L, y); doc.text(pdfT(eur(d.tot)), R, y, { align: 'right' });
     if (d.res) { y += 9; f('bold', 14); ink(COL[d.res.cls]); doc.text(pdfT(d.res.lab), L, y); doc.text(pdfT(d.res.val), R, y, { align: 'right' }); }
     if (d.verd) { y += 10; f('bold', 10.5); ink(COL[d.vcls] || MUTE); doc.text(pdfT(d.verd), L, y); }
@@ -43900,7 +43949,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
       else if (a === 'smode') setSMode(el.getAttribute('data-m'));                          // v332
       else if (a === 'pv-add') pvAdd('', 0);
       else if (a === 'pv-chip') pvAdd(el.getAttribute('data-name') || '', +el.getAttribute('data-imp') || 0);
-      else if (a === 'pv-del') pvDel(el.getAttribute('data-id'));
+      else if (a === 'pv-del') pvDel(el.getAttribute('data-id'), el.getAttribute('data-k'));
+      else if (a === 'pv-eadd') pvAdd('', 0, 'entrate');                                      // v334
+      else if (a === 'pv-echip') pvAdd(el.getAttribute('data-name') || '', 0, 'entrate');
       else if (a === 'pv-undo') pvUndo();
       else if (a === 'pv-print') pvPrint();                                                  // v333
       else if (a === 'pv-pdf') pvPdfDownload();
@@ -43928,7 +43979,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
         }
       }
       var tg = e.target;
-      if (tg && tg.getAttribute && tg.getAttribute('data-pv') === 'nome' && e.key === 'Enter') { pvFocus(tg.getAttribute('data-id'), 'imp'); e.preventDefault(); return; }   // v332: dalla causale all'importo
+      var dpv = tg && tg.getAttribute ? tg.getAttribute('data-pv') : null;
+      if ((dpv === 'nome' || dpv === 'enome') && e.key === 'Enter') { pvFocus(tg.getAttribute('data-id'), dpv === 'enome' ? 'eimp' : 'imp'); e.preventDefault(); return; }   // v332: dalla causale all'importo
       if (tg && tg.classList && tg.classList.contains('pn-vamt') && e.key === 'Enter') tg.blur();
       if (tg && tg.id === 'pnSimChart') {
         if (e.key === 'ArrowRight') { setSimDay(S.sday + 1); e.preventDefault(); }
