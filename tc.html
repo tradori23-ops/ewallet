@@ -4,7 +4,7 @@
 <!-- AUTO-UPDATE: questo script gira prima di tutto, svuota la cache SW se la versione è cambiata -->
 <script>
 (function(){
-  var BUILD = '20261130-v332-bozza';
+  var BUILD = '20261130-v333-bozza';
   // Disabilita console.log in produzione (non su localhost)
   if(window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
     var _noop = function(){};
@@ -5548,7 +5548,7 @@ setTimeout(_updateOfflineBanner, 500);
               <div style="font-size:16px;font-weight:700;color:var(--text);" id="rim-giorno-oggi">—</div>
             </div>
             <div style="flex:1;min-width:100px;background:rgba(255,255,255,0.05);border-radius:8px;padding:8px 12px;">
-              <div style="font-size:9px;color:var(--text-muted);">⏳ Giorni rimasti</div>
+              <div style="font-size:9px;color:var(--text-muted);">⏳ Allo stipendio</div>
               <div style="font-size:16px;font-weight:700;color:var(--text);" id="rim-giorni-rimasti">—</div>
             </div>
             <div style="flex:1;min-width:100px;background:rgba(255,255,255,0.05);border-radius:8px;padding:8px 12px;">
@@ -9499,6 +9499,7 @@ function enterApp(user) {
 
   migrateFixedIfNeeded();
   migrateRateIfNeeded();
+  try { ewSalaryDedupe(); } catch(e) { console.warn('[v333] stipendio doppio:', e); }   // v333: la stima «fissa» del profilo non raddoppia lo stipendio vero
   rataYear = parseInt(document.getElementById('globalYear')?.value || new Date().getFullYear());
 
   // Mostra loader sopra la login
@@ -10900,6 +10901,89 @@ function ewIsFixedDup(e, fixedItems) {
   return (fixedItems || []).some(function (f) { return f && String(f.id) === id; });
 }
 
+/* ───────── v333 · Ciclo dello stipendio ─────────
+   Lo stipendio arriva a fine mese (ultimo giorno lavorativo: 30, 31, 28…). Per chi vive di quello stipendio il «mese» finisce il giorno prima del PROSSIMO stipendio,
+   non il 30/31: il giorno della busta paga i giorni che restano sono circa 30 (prima 0 o 1, e il budget suggerito veniva a migliaia di euro). */
+var EW_SAL_MIN = 300;     // una riga «Ferrino» sotto questa cifra (un accredito di pochi euro) non è lo stipendio di fine mese
+var EW_SAL_EARLY = 7;     // nei dati veri lo stipendio arriva al più 4 giorni prima dell'ultimo giorno lavorativo: guardo fino a 7
+function ewDs(y, m, d) { return y + '-' + (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d; }
+function ewShiftDs(ds, n) {
+  var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ds); if (!p) return ds;
+  var t = new Date(Date.UTC(+p[1], +p[2] - 1, +p[3] + n));
+  return ewDs(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+}
+// righe «ferrino» (stipendio vero) nell'elenco entrate del mese (y,m), datate da «from» a «to» (estremi inclusi; to vuoto = senza limite)
+function ewSalaryRowsIn(y, m, from, to) {
+  return (load('income_' + y + '_' + m, []) || []).filter(function (i) {
+    var d = ewIsoDay(i && i.date);
+    return !!i && i.type === 'ferrino' && (+i.amount || 0) >= EW_SAL_MIN && !!d && d >= from && (!to || d <= to);
+  });
+}
+// lo stipendio di fine mese (y,m) è già arrivato? (riga reale datata da una settimana prima del giorno-stipendio a oggi: a volte è scritta nel mese dopo)
+function ewSalaryArrived(y, m, nowDs) {
+  var from = ewShiftDs(ewDs(y, m, getStipendioArrivalDay(y, m)), -EW_SAL_EARLY), ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+  return ewSalaryRowsIn(y, m, from, nowDs).length > 0 || ewSalaryRowsIn(ny, nm, from, nowDs).length > 0;
+}
+// lo stipendio che apre il mese (y,m): righe reali arrivate a fine del mese prima (da una settimana prima del giorno-stipendio in poi), nel suo elenco o in quello del mese dopo
+function ewCycleSalaryRows(y, m) {
+  var py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+  var from = ewShiftDs(ewDs(py, pm, getStipendioArrivalDay(py, pm)), -EW_SAL_EARLY);
+  return ewSalaryRowsIn(py, pm, from, '').concat(ewSalaryRowsIn(y, m, from, ewShiftDs(ewDs(y, m, 1), -1)));
+}
+// giorni da oggi (incluso) al giorno prima del prossimo stipendio. 0 = oggi è il giorno dello stipendio e non è ancora arrivato.
+function ewCycleDays(now) {
+  now = now || new Date();
+  var y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate(), nowDs = ewDs(y, m, d);
+  var arr = getStipendioArrivalDay(y, m);
+  var arrived = d > arr || (d >= arr - EW_SAL_EARLY && ewSalaryArrived(y, m, nowDs));   // arrivato = passato il giorno-stipendio, oppure la riga vera c'è già (anche se è arrivato qualche giorno prima)
+  var ny = y, nm = m;
+  if (arrived) { nm = m === 12 ? 1 : m + 1; ny = m === 12 ? y + 1 : y; }
+  var nextArr = getStipendioArrivalDay(ny, nm);
+  return Math.max(0, Math.round((Date.UTC(ny, nm - 1, nextArr) - Date.UTC(y, m - 1, d)) / 86400000));
+}
+/* ───────── v333 · Lo stipendio «fisso» dal profilo non deve raddoppiare quello vero ─────────
+   La stima del profilo («stipendio_profile») è datata il 1° del mese, ma lo stipendio vero arriva a fine mese: in calendario comparivano due stipendi in due giorni.
+   È un doppione se lo stesso stipendio è già arrivato davvero: riga reale nello stesso mese, oppure stipendio di fine mese del mese prima. */
+function ewEstimateDup(row) {
+  if (!row || row.type !== 'stipendio_profile') return false;
+  var d = ewIsoDay(row.date); if (!d) return false;
+  var y = +d.slice(0, 4), m = +d.slice(5, 7);
+  if ((load('income_' + y + '_' + m, []) || []).some(function (i) { return i && i.type === 'ferrino'; })) return true;
+  return ewCycleSalaryRows(y, m).length > 0;
+}
+// righe di stipendio che i calendari NON elencano tra le «entrate»: lo stipendio vero (si vede nella barra della Rimanenza) e la stima del profilo doppia
+function ewCalSkipRow(x) { return !!x && (x.type === 'ferrino' || ewEstimateDup(x)); }
+// Toglie dai dati le stime doppie SOLO quando non cambia nessun numero: (a) nello stesso mese c'è già lo stipendio vero (la stima non contava già),
+// (b) lo stipendio di fine mese del mese prima vale esattamente la stima (la Rimanenza riparte da quello, stessa cifra). Altrimenti la riga resta (e nei calendari non si vede).
+function ewSalaryDedupe() {
+  if (!currentUser || !currentUser.email) return 0;
+  var pre = getKey('income_'), keys = [], removed = 0, i;
+  for (i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(pre) === 0) keys.push(k); }
+  keys.forEach(function (full) {
+    var mm = /^(\d{4})_(\d{1,2})$/.exec(full.slice(pre.length)); if (!mm) return;
+    var y = +mm[1], mo = +mm[2], rows;
+    try { rows = JSON.parse(localStorage.getItem(full) || '[]'); } catch (e) { return; }
+    if (!Array.isArray(rows) || !rows.some(function (r) { return r && r.type === 'stipendio_profile' && r.autoInserted; })) return;
+    var adj = load('rim_adj_' + y + '_' + mo, null);
+    if (adj && !(adj.fv >= 318)) return;                                    // correzione a mano ancora con la formula vecchia: non si tocca
+    var hasReal = rows.some(function (r) { return r && r.type === 'ferrino'; });
+    var cyc = null, prevSal = null;
+    var keep = rows.filter(function (r) {
+      if (!r || r.type !== 'stipendio_profile' || !r.autoInserted) return true;
+      if (hasReal) { removed++; return false; }
+      if (cyc === null) {
+        cyc = ewCycleSalaryRows(y, mo);
+        prevSal = ewSalary(load('income_' + (mo === 1 ? y - 1 : y) + '_' + (mo === 1 ? 12 : mo - 1), []) || []);
+      }
+      if (cyc.length && Math.abs(prevSal - (+r.amount || 0)) < 0.005) { removed++; return false; }
+      return true;
+    });
+    if (keep.length !== rows.length) { if (!save(full.slice(getKey('').length), keep)) removed -= (rows.length - keep.length); }
+  });
+  if (removed > 0) { try { bumpVersion(); } catch (e) { } try { fbPushToCloud(true); } catch (e) { } }
+  return removed;
+}
+
 /* ───────── Settimane di un mese (lunedì → domenica) ───────── */
 function ewWeeksOfMonth(yr, mo0) {
   var first = new Date(yr, mo0, 1, 12, 0, 0), d0 = first.getDay();
@@ -11174,6 +11258,7 @@ function autoInsertStipendioFromProfile() {
   // Controlla se esiste già uno stipendio per questo mese (ferrino o stipendio_profile)
   const hasStip = inc.some(i => i.type === 'ferrino' || i.type === 'stipendio_profile');
   if(hasStip) return; // già presente — non sovrascrive
+  try { if(ewCycleSalaryRows(yr, mo).length) return; } catch(_e) {}   // v333: lo stipendio di fine mese è già arrivato (riga vera): una stima datata il 1° sarebbe un doppione
 
   // Inserisce automaticamente
   const date = `${yr}-${String(mo).padStart(2,'0')}-01`;
@@ -11339,9 +11424,9 @@ function rimCheckAlert(rimanenza, giorniRimasti, alGiorno, fmt) {
   if(sub) {
     let txt = '';
     if(giorniRimasti > 0 && alGiorno !== null) {
-      txt = '📅 Sono le ancora ' + giorniRimasti + ' giorni al mese — ' + fmt(alGiorno) + ' al giorno disponibili';
+      txt = '📅 Mancano ' + giorniRimasti + (giorniRimasti === 1 ? ' giorno' : ' giorni') + ' allo stipendio — ' + fmt(alGiorno) + ' al giorno disponibili';
     } else if(giorniRimasti === 0) {
-      txt = '📅 Fine mese — verifica il saldo prima del prossimo stipendio';
+      txt = '📅 Verifica il saldo prima del prossimo stipendio';
     }
     sub.textContent = txt;
   }
@@ -11507,14 +11592,14 @@ function updateRimanenzaCore() {
   const isCurrentMonth = (oggi.getFullYear()===yr && (oggi.getMonth()+1)===mo);
   const giornoOggi = isCurrentMonth ? oggi.getDate() : new Date(yr, mo, 0).getDate();
   const giorniTotali = new Date(yr, mo, 0).getDate();
-  const giorniRimasti = isCurrentMonth ? Math.max(0, giorniTotali - giornoOggi) : 0;
+  const giorniRimasti = isCurrentMonth ? ewCycleDays(oggi) : 0;   // v333: fino al prossimo stipendio (ultimo giorno lavorativo del mese), non fino al 30/31
   const alGiorno = giorniRimasti > 0 && rimanenza > 0 ? Math.round((rimanenza / giorniRimasti)*100)/100 : null;
 
   // ── al giorno nella dashboard card ──
   const dAGEl = el('dash-al-giorno-info');
   if(dAGEl) {
     if(alGiorno !== null && alGiorno > 0) {
-      dAGEl.textContent = '📆 '+fmt(alGiorno)+' al giorno · '+giorniRimasti+' giorni rimasti';
+      dAGEl.textContent = '📆 '+fmt(alGiorno)+' al giorno · '+giorniRimasti+(giorniRimasti===1?' giorno':' giorni')+' allo stipendio';
       dAGEl.style.color = alGiorno > 20 ? '#4ae87a' : alGiorno > 10 ? '#ffb400' : 'var(--red)';
     } else if(rimanenza < 0) {
       dAGEl.textContent = '⚠️ Spese superiori alle entrate';
@@ -11525,13 +11610,13 @@ function updateRimanenzaCore() {
   }
 
   if(el('rim-giorno-oggi'))   el('rim-giorno-oggi').textContent  = giornoOggi + ' / ' + giorniTotali;
-  if(el('rim-giorni-rimasti'))el('rim-giorni-rimasti').textContent= giorniRimasti > 0 ? giorniRimasti+' giorni' : 'Fine mese';
+  if(el('rim-giorni-rimasti'))el('rim-giorni-rimasti').textContent= giorniRimasti > 0 ? giorniRimasti+(giorniRimasti===1?' giorno':' giorni') : (isCurrentMonth ? 'Oggi lo stipendio' : 'Fine mese');
   if(el('rim-al-giorno')) {
     if(alGiorno !== null) {
       el('rim-al-giorno').textContent = fmt(alGiorno)+'/die';
       el('rim-al-giorno').style.color = alGiorno > 20 ? '#4ae87a' : alGiorno > 10 ? '#ffb400' : 'var(--red)';
     } else {
-      el('rim-al-giorno').textContent = rimanenza <= 0 ? '—' : 'Fine mese';
+      el('rim-al-giorno').textContent = rimanenza <= 0 ? '—' : (isCurrentMonth ? 'Oggi lo stipendio' : 'Fine mese');
       el('rim-al-giorno').style.color = 'var(--text-muted)';
     }
   }
@@ -12379,7 +12464,7 @@ function renderWeek() {
     const ds = localDateStr(d);
     const ds2 = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
     const dayExp = exp.filter(e => e.date===ds || e.date===ds2);
-    const dayInc = incW.filter(i => i.date===ds || i.date===ds2);
+    const dayInc = incW.filter(i => (i.date===ds || i.date===ds2) && !ewEstimateDup(i));   // v333: niente stima del profilo accanto allo stipendio vero
     const _casaDay = (window.EWCASA && EWCASA.dayHtml) ? EWCASA.dayHtml(_casaMap, ds) : '';
     const dayTotal = dayExp.filter(e => {
       const isBonRate = e.pay === 'bonifico' || e.cat === 'rata';
@@ -15213,7 +15298,7 @@ function openCalDayModal(ds) {
     const key = d.getFullYear() + '_' + (d.getMonth()+1);
     const ds2 = ds.split('-').reverse().join('/');
     const allExp = (load('expenses_'+key, [])||[]).filter(e => e.date===ds || e.date===ds2);
-    const allInc = (load('income_'+key,   [])||[]).filter(x => (x.date===ds||x.date===ds2) && x.type!=='ferrino');
+    const allInc = (load('income_'+key,   [])||[]).filter(x => (x.date===ds||x.date===ds2) && !ewCalSkipRow(x));
 
     // Spese fisse pagate/in scadenza
     const pagamenti  = getPagamenti();
@@ -21930,7 +22015,7 @@ function renderVSBudget() {
   const incKeys = new Set(vsWeekDates.map(d => d.getFullYear()+'_'+(d.getMonth()+1)));
   let allIncWeek = [];
   incKeys.forEach(k => allIncWeek = allIncWeek.concat(load('income_'+k, []) || []));
-  const entrateSettimana = allIncWeek.filter(i => weekISO.has(i.date) && i.type !== 'ferrino');
+  const entrateSettimana = allIncWeek.filter(i => weekISO.has(i.date) && !ewCalSkipRow(i));
   const totEntrateSettimana = Math.round(entrateSettimana.reduce((s,i)=>s+i.amount,0)*100)/100;
   if(el('vs-entrate-sett-tot')) el('vs-entrate-sett-tot').textContent = fmt(totEntrateSettimana);
   if(el('vs-entrate-sett-list')) {
@@ -22068,7 +22153,7 @@ function vsOpenDayDetail(ds, label) {
   const fmt = v => '€' + v.toFixed(2).replace('.', ',');
 
   // Carica entrate del giorno
-  const allInc = (load('income_'+key, []) || []).filter(x => (x.date===ds || x.date===ds2) && x.type !== 'ferrino');
+  const allInc = (load('income_'+key, []) || []).filter(x => (x.date===ds || x.date===ds2) && !ewCalSkipRow(x));
   const totIncDay = Math.round(allInc.reduce((s,x)=>s+x.amount,0)*100)/100;
 
   // KPI aggiornato con entrate
@@ -22353,7 +22438,7 @@ function renderVSWeek() {
     const ds = localDateStr(d);
     const ds2=`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
     const dayExp = allExp.filter(e=>e.date===ds||e.date===ds2);
-    const dayInc = allInc.filter(x=>(x.date===ds||x.date===ds2) && x.type!=='ferrino');
+    const dayInc = allInc.filter(x=>(x.date===ds||x.date===ds2) && !ewCalSkipRow(x));
     const dayTotal = dayExp.reduce((s,e)=>s+e.amount,0);
     const isToday = d.toDateString()===new Date().toDateString();
 
@@ -23544,7 +23629,7 @@ function renderVSTotale() {
     if(vsRimHint) {
       const alGiornoEl = document.getElementById('rim-al-giorno');
       const alGiorno = alGiornoEl ? alGiornoEl.textContent : '';
-      vsRimHint.textContent = alGiorno && alGiorno !== '—' ? '📆 ' + alGiorno + ' al giorno disponibili' : '';
+      vsRimHint.textContent = alGiorno && /\/die/.test(alGiorno) ? '📆 ' + alGiorno + ' al giorno disponibili' : '';
     }
   }
 
@@ -26999,7 +27084,7 @@ function openWeekDayModal(ds, label) {
     const key = d.getFullYear() + '_' + (d.getMonth()+1);
     const ds2 = ds.split('-').reverse().join('/');
     const allExp = (load('expenses_'+key, [])||[]).filter(e => e.date===ds || e.date===ds2);
-    const allInc = (load('income_'+key, [])||[]).filter(x => (x.date===ds||x.date===ds2) && x.type!=='ferrino');
+    const allInc = (load('income_'+key, [])||[]).filter(x => (x.date===ds||x.date===ds2) && !ewCalSkipRow(x));
 
     // Filtra spiccioli Revolut (nascosti completamente)
     const SPICCIOLI_RE = /accredita\s*eur\s*vacanze|accredita\s*eur\s*\w+\s*da\s*eur|savings?\s*vault|spare\s*change|round[\s-]?up/i;
@@ -30055,7 +30140,8 @@ function bkOnOpen() {
             <span style="font-size:12px;color:var(--text-muted);">/mese</span>
           </div>
           <div id="redditoPreview" style="display:none;background:var(--dark3);border:1px solid rgba(201,168,76,0.2);border-radius:12px;padding:14px;margin-top:10px;"></div>
-        </div></section>
+        </div>
+        <div id="ewSalaryRuleNote" style="font-size:12px;line-height:1.5;color:var(--text-muted);margin-top:12px;">📅 Lo stipendio arriva l’ultimo giorno lavorativo del mese (30, 31, 28…). I giorni rimasti e il budget si contano fino al prossimo stipendio, non fino al 30/31.</div></section>
 
         <section class="pw-card pw-span2 pw-space"><div style="margin-top:18px;padding-top:16px;border-top:1px solid rgba(201,168,76,0.15);">
           <label style="font-size:11px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:0.8px;display:block;margin-bottom:8px;">💾 Spazio Utilizzato</label>
@@ -36697,11 +36783,11 @@ var EWBUD = (function () {
 
   function floorSug(x) { if (!(x > 0)) return 0; return x >= 10 ? Math.floor(x / 5) * 5 : Math.floor(x); }
 
-  // R = rimanenza reale · B = budget settimanale (o null) · D = giorni da oggi a fine mese (oggi incluso; 0 se non è il mese corrente) · th = soglia «modera»
+  // R = rimanenza reale · B = budget settimanale (o null) · D = giorni da oggi al giorno prima del prossimo stipendio (oggi incluso; 0 se non è il mese corrente) · th = soglia «modera»
   function verdict(o) {
     var R = r2(+o.R || 0), B = o.B > 0 ? o.B : null, D = o.D > 0 ? o.D : 0, th = o.th >= 0 ? o.th : TH_DEFAULT;
     var need = (B && D > 0) ? r2(B * D / 7) : null;
-    var sug = (D > 0 && R > 0) ? floorSug(R / D * 7) : 0;
+    var sug = (D >= 7 && R > 0) ? floorSug(R / D * 7) : 0;   // v333: sotto la settimana un budget «a settimana» non ha senso (e dividendo per 1 giorno usciva €10255)
     var neg = R < 0, short = !neg && need != null && R < need, low = R < th;
     var state = (neg || short) ? 'red' : (low ? 'amber' : 'green');
     return { state: state, R: R, B: B, D: D, th: th, need: need, surplus: need != null ? r2(R - need) : null, suggested: sug, neg: neg, short: short, low: low, perDay: (D > 0 && R > 0) ? r2(R / D) : null };
@@ -36823,7 +36909,7 @@ var EWBUD = (function () {
     if (!cur || !v || m.budget == null || m.isPast || m.isFuture) return '';
     if (!(v.suggested > 0) || Math.abs(v.suggested - m.budget) < 5) return '';
     var higher = v.suggested > m.budget;
-    return '<div class="ew-bud-sug"><span>' + (higher ? 'Con la rimanenza di <b>' + eur(v.R) + '</b> potresti arrivare a <b>' + eur0(v.suggested) + '/sett.</b>' : 'Con la rimanenza di <b>' + eur(v.R) + '</b> il budget sostenibile fino a fine mese è <b>' + eur0(v.suggested) + '/sett.</b>') + '</span><button type="button" data-act="use-sug" data-v="' + v.suggested + '">Imposta ' + eur0(v.suggested) + '</button></div>';
+    return '<div class="ew-bud-sug"><span>' + (higher ? 'Con la rimanenza di <b>' + eur(v.R) + '</b> potresti arrivare a <b>' + eur0(v.suggested) + '/sett.</b>' : 'Con la rimanenza di <b>' + eur(v.R) + '</b> il budget sostenibile fino al prossimo stipendio è <b>' + eur0(v.suggested) + '/sett.</b>') + '</span><button type="button" data-act="use-sug" data-v="' + v.suggested + '">Imposta ' + eur0(v.suggested) + '</button></div>';
   }
 
   function cardHtml(m) {
@@ -37008,7 +37094,7 @@ var EWBUD = (function () {
   function adjFor(yr, mo) { return L(adjKey(yr, mo), null); }
   function adjust(calc, yr, mo) { S.calc = calc; return applyAdj(calc, adjFor(yr, mo)); }
   function isCurMonth(yr, mo) { var n = today(); return n.getFullYear() === yr && (n.getMonth() + 1) === mo; }
-  function daysLeftIncl(yr, mo) { var n = today(); return new Date(yr, mo, 0).getDate() - n.getDate() + 1; }
+  function daysLeftIncl(yr, mo) { try { return Math.max(1, ewCycleDays(today())); } catch (e) { var n = today(); return new Date(yr, mo, 0).getDate() - n.getDate() + 1; } }   // v333: fino al prossimo stipendio
 
   function chipText(v, c) {
     if (v.state === 'red') return v.neg ? '⚠️ In rosso' : '⚠️ Budget da rivedere';
@@ -37079,16 +37165,16 @@ var EWBUD = (function () {
       if (v.B) L2.push('Il budget di <b>' + eur0(v.B) + '/sett.</b> non è sostenibile: con questa rimanenza non c’è margine per altre spese.');
       L2.push('Evita ogni spesa non necessaria fino al prossimo stipendio.');
     } else if (v.short) {
-      L2.push('Rimanenza reale: <b>' + eur(v.R) + '</b>. Per coprire gli ultimi ' + daysTxt + ' a <b>' + eur0(v.B) + '/sett.</b> servono circa <b>' + eur0(Math.ceil(v.need)) + '</b>.');
+      L2.push('Rimanenza reale: <b>' + eur(v.R) + '</b>. Per arrivare al prossimo stipendio (' + daysTxt + ') a <b>' + eur0(v.B) + '/sett.</b> servono circa <b>' + eur0(Math.ceil(v.need)) + '</b>.');
       if (v.suggested > 0) L2.push('Con questa rimanenza il budget sostenibile è <b>' + eur0(v.suggested) + '/sett.</b>');
       if (v.low) L2.push('Sei anche sotto i <b>' + eur0(v.th) + '</b>: modera le spese.');
     } else if (v.low) {
       L2.push('Restano <b>' + eur(v.R) + '</b>, sotto la soglia di <b>' + eur0(v.th) + '</b>.');
-      if (v.perDay != null) L2.push('Fino a fine mese sono <b>' + eur(v.perDay) + '</b> al giorno (' + daysTxt + ').');
+      if (v.perDay != null) L2.push('Fino al prossimo stipendio sono <b>' + eur(v.perDay) + '</b> al giorno (' + daysTxt + ').');
       if (v.B) L2.push('Il budget di ' + eur0(v.B) + '/sett. è coperto, ma il margine è sottile.');
       L2.push('Evita gli acquisti non necessari.');
     } else {
-      if (v.B && v.need != null) L2.push('Rimanenza reale: <b>' + eur(v.R) + '</b>. Il budget di <b>' + eur0(v.B) + '/sett.</b> è coperto fino a fine mese (servono circa ' + eur0(Math.ceil(v.need)) + '). Margine: <b>+' + eur(Math.max(0, v.surplus)) + '</b>.');
+      if (v.B && v.need != null) L2.push('Rimanenza reale: <b>' + eur(v.R) + '</b>. Il budget di <b>' + eur0(v.B) + '/sett.</b> è coperto fino al prossimo stipendio (servono circa ' + eur0(Math.ceil(v.need)) + '). Margine: <b>+' + eur(Math.max(0, v.surplus)) + '</b>.');
       else { L2.push('Rimanenza reale: <b>' + eur(v.R) + '</b>, sopra la soglia di ' + eur0(v.th) + '.'); if (!v.B && v.D > 0) L2.push('Imposta il budget settimanale per un controllo preciso.'); }
     }
     return '<ul>' + L2.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>';
@@ -37843,6 +37929,7 @@ var EWPW = (function () {
   var PAY_IC = { bancomat: '💳', contanti: '💵', satispay: '📱', revolut: '💜', tickets: '🎫', bonifico: '🏦', carta: '💳', sella: '🏦', klarna: '🅺', scalapay: '🔷' };
   var SRC = { manuale: 'Inserita a mano', sella: 'Banca Sella', satispay: 'Satispay', revolut: 'Revolut', tickets: 'Ticket' };
   var NEWS = [
+    { v: 'v333', d: '30 nov 2026', t: 'Stipendio di fine mese', x: 'L’app sa che lo stipendio arriva l’ultimo giorno lavorativo del mese (30, 31, 28…): i «giorni rimasti», la cifra al giorno e il budget a settimana si contano fino al prossimo stipendio, non fino al 30/31. Il giorno dello stipendio non esce più «€10255 a settimana»: sotto i 7 giorni il suggerimento a settimana non compare. Nel calendario settimanale non c’è più il doppione dello «stipendio» del profilo (la stima datata il 1° del mese) accanto allo stipendio vero di fine mese, e non viene più ricreato. La Rimanenza non cambia: la stima si toglie dai dati solo quando non sposta nessun numero, altrimenti resta soltanto nascosta.' },
     { v: 'v332', d: '30 nov 2026', t: 'Spese Casa nella Rimanenza', x: 'I versamenti di 🏘️ Spese Casa (condominio, riscaldamento, affitto, mutuo…) ora scalano la Rimanenza del mese in cui li hai fatti, e dal giorno dello stipendio in poi anche quella del mese dopo, come le altre spese. Nel calendario settimanale compaiono in giallo, in un riquadro a parte «fuori budget»: non entrano nei totali né nella barra del budget della settimana. Non vengono contati due volte se lo stesso pagamento è già stato importato dalla banca o se c’è già una spesa fissa con lo stesso nome (per esempio Affitto). In ogni voce puoi spegnere «Non scalare»; in «Nuova voce» trovi i suggerimenti Affitto e Mutuo. Se avevi corretto a mano la Rimanenza di un mese, il valore che vedi non si sposta.' },
     { v: 'v330', d: '21 nov 2026', t: 'Piano: simula il mese, giorno per giorno', x: 'Nel 🧮 Piano la prima scheda è «Simula»: metti lo stipendio e tutte le spese (fisse, rate, bollette, quelle future, cibo ed extra) con giorno del mese, categoria e metodo di pagamento, e vedi se arrivi a fine mese. Il grafico dice quanto ti resta ogni giorno e, se i soldi finiscono, quando. Il calendario è quello vero: 28 o 29 giorni a febbraio, 30 ad aprile, giugno, settembre e novembre, 31 negli altri. Ogni mese ha il suo verdetto (✓ ce la fai · ⚠ per poco · ✕ non ce la fai) e trovi la spesa divisa per categoria e per metodo di pagamento. Quello che provi resta una simulazione, anche se chiudi l’app, finché non premi «Conferma»: così diventa il tuo Piano. La Rimanenza reale della Dashboard non cambia né mentre simuli né dopo la conferma.' },
     { v: 'v329', d: '21 nov 2026', t: 'Spese Fisse unite al Piano', x: 'La pagina Spese Fisse non c’è più: al suo posto trovi 🧮 Piano, che mostra le stesse voci (spese fisse, rate, scadenze) mese per mese. I tuoi dati non sono stati cancellati né modificati e la Dashboard continua a fare i conti con quelli: quello che cambi nel Piano non cambia (ancora) la Rimanenza. Nell’Hub sono spariti anche il riquadro e la lista «Prossime scadenze», che dipendevano da quella pagina.' },
