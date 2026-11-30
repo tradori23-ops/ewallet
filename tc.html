@@ -4,7 +4,7 @@
 <!-- AUTO-UPDATE: questo script gira prima di tutto, svuota la cache SW se la versione è cambiata -->
 <script>
 (function(){
-  var BUILD = '20261129-v334-entrate';
+  var BUILD = '20261130-v332-bozza';
   // Disabilita console.log in produzione (non su localhost)
   if(window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
     var _noop = function(){};
@@ -5004,29 +5004,6 @@ setTimeout(_updateOfflineBanner, 500);
         </div>
 
         <section id="pnV-simula" role="tabpanel" aria-labelledby="pnT-simula">
-          <div class="pn-seg pn-smode" id="pnSMode" role="group" aria-label="Come vuoi simulare il mese">
-            <button type="button" data-pn="smode" data-m="prev" aria-pressed="true">Preventivo</button>
-            <button type="button" data-pn="smode" data-m="giorno" aria-pressed="false">Giorno per giorno</button>
-          </div>
-          <p class="pn-smcap" id="pnSModeCap" hidden>Qui contano le voci del Piano (scheda «Oggi»), ognuna nel suo giorno. Il preventivo è a parte.</p>
-          <div class="pn-pv" id="pnPv">
-            <div class="pn-card pn-hero pn-pvhero">
-              <div class="pn-mstep">
-                <button type="button" class="pn-rb" id="pnPvPrev" data-pn="mprev" aria-label="Mese precedente">‹</button>
-                <div class="pn-mlab" id="pnPvLab" aria-live="polite"></div>
-                <button type="button" class="pn-rb" id="pnPvNext" data-pn="mnext" aria-label="Mese successivo">›</button>
-              </div>
-              <div class="pn-vd" id="pnPvVerd"></div>
-              <div class="pn-hero-k" id="pnPvK"></div>
-              <div class="pn-hero-n" id="pnPvN"></div>
-              <div class="pn-hero-s" id="pnPvS"></div>
-              <div class="pn-note" id="pnPvFrom" hidden></div>
-            </div>
-            <div class="pn-card pn-pvcard">
-              <h3 class="pn-h3" id="pnPvT">Preventivo del mese</h3>
-              <div id="pnPvList"></div>
-            </div>
-          </div>
           <div class="pn-sim-l">
             <div class="pn-card pn-hero pn-shero">
               <div class="pn-mstep">
@@ -5117,7 +5094,7 @@ setTimeout(_updateOfflineBanner, 500);
           </div>
         </section>
 
-        <div class="pn-actions center" id="pnRereadW"><button type="button" class="pn-btn ghost small" data-pn="reread">Cerca rate e voci nuove</button></div>
+        <div class="pn-actions center"><button type="button" class="pn-btn ghost small" data-pn="reread">Cerca rate e voci nuove</button></div>
         <p class="pn-foot">Simulazione e Piano sono previsioni: non cambiano la Rimanenza reale della Dashboard, che continua a usare le spese fisse salvate prima.</p>
 
         <div class="pn-banner" id="pnBanner" hidden></div>
@@ -5400,7 +5377,7 @@ setTimeout(_updateOfflineBanner, 500);
           <div class="card-title" style="margin:0;">🏘️ Spese Casa</div>
           <button class="btn btn-gold" onclick="openAddCasaVoceForm()" style="font-size:13px;padding:8px 16px;">➕ Nuova voce</button>
         </div>
-        <p style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">Condominio e riscaldamento, con gli importi reali che versi di volta in volta — non una rata fissa. Ogni versamento costruisce l'andamento e ti dice a che punto sei.</p>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">Condominio, riscaldamento, affitto, mutuo… con gli importi reali che versi di volta in volta. Ogni versamento costruisce l'andamento, scala dalla Rimanenza del mese e compare in giallo nel calendario settimanale, fuori dalle spese comuni.</p>
         <div id="casaVoceFormBox"></div>
       </div>
       <div id="casaVociContainer"></div>
@@ -5535,8 +5512,13 @@ setTimeout(_updateOfflineBanner, 500);
               <div style="font-size:9px;color:var(--text-muted);">✈️ Viaggi</div>
               <div style="font-size:13px;font-weight:700;color:#7ecfff;" id="rim-var-viaggi">€0,00</div>
             </div>
+            <div style="flex:1;min-width:80px;background:rgba(255,255,255,0.04);border-radius:8px;padding:7px 10px;" id="rim-casa-chip">
+              <div style="font-size:9px;color:var(--text-muted);">🏘️ Casa</div>
+              <div style="font-size:13px;font-weight:700;color:var(--cy-tx,#ffd60a);" id="rim-var-casa">€0,00</div>
+            </div>
           </div>
           <div class="via-note" id="rim-via-note" hidden></div>
+          <div class="via-note" id="rim-casa-note" hidden></div>
           <!-- Progress bar consumo -->
           <div style="margin-top:10px;">
             <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-bottom:3px;">
@@ -11402,7 +11384,9 @@ function updateRimanenzaCore() {
   // ── SPESE FINE MESE PRECEDENTE (dalla data stipendio) ──
   const { spese: spesePrevArr, arrivalDay: arrDay, prevMo: _pm, prevYr: _py } = getSpeseMesePrecedente(yr, mo);
   const _via = (window.EWVIA && EWVIA.calc) ? EWVIA.calc(yr, mo, arrDay) : { month:0, n:0, dupN:0, dupTotal:0, tail:0, tailN:0 };
-  const totSpesePrev = Math.round((spesePrevArr.reduce((s,e)=>s+e.amount,0) + _via.tail)*100)/100;
+  // v332 · Spese Casa (condominio, riscaldamento, affitto, mutuo…): scalano una volta, nel mese del versamento (e dal giorno dello stipendio anche dal mese dopo)
+  const _casa = (window.EWCASA && EWCASA.calc) ? EWCASA.calc(yr, mo, arrDay) : { month:0, n:0, dupN:0, dupTotal:0, fixedN:0, fixedTotal:0, offN:0, offTotal:0, tail:0, tailN:0 };
+  const totSpesePrev = Math.round((spesePrevArr.reduce((s,e)=>s+e.amount,0) + _via.tail + _casa.tail)*100)/100;
 
   // ── Se non c'è stipendio questo mese, usa quello del mese precedente come saldo di partenza ──
   let riportoMesePrecedente = 0, _prevStipOld = 0;
@@ -11424,18 +11408,22 @@ function updateRimanenzaCore() {
   const speseLibere = allExpVar.filter(e=>e.pay!=='bonifico'&&e.cat!=='rata');
   const totBonif    = Math.round(speseBonif.reduce((s,e)=>s+e.amount,0)*100)/100;
   const totLibere   = Math.round(speseLibere.reduce((s,e)=>s+e.amount,0)*100)/100;
-  const totTutteSpese = Math.round((fixedTotal + totBonif + totLibere + _via.month)*100)/100;
+  const totTutteSpese = Math.round((fixedTotal + totBonif + totLibere + _via.month + _casa.month)*100)/100;
 
   // ── LIQUIDITÀ = Stipendio − spese fine mese precedente ──
   const liquidita = Math.round((totEntrate - totSpesePrev)*100)/100;
 
   // ── RIMANENZA REALE = Liquidità − fisse − spese reali mese corrente ──
   const rimanenzaCalc = Math.round((liquidita - totTutteSpese)*100)/100;
+  // v332: la rimanenza «com'era prima delle Spese Casa» (serve solo a riportare le correzioni a mano già salvate sullo stesso valore che vedevi)
+  const _calcSenzaCasa = Math.round((rimanenzaCalc + _casa.month + _casa.tail)*100)/100;
   // v318: la correzione a mano salvata con la formula di prima viene riportata sulla nuova, così il valore che vedi non si sposta
   try { if(window.EWFIX && EWFIX.migrateAdj) EWFIX.migrateAdj(yr, mo, ewRimLegacyCalc({
     stipOld:_stipOld, prevStipOld:_prevStipOld, extra:extra,
     tail: spesePrevArr.reduce((s,e)=>s+e.amount,0), inizio: (getSpeseMesePrecedente(yr, mo).inizio||[]).reduce((s,e)=>s+e.amount,0), viaTail: _via.tail,
-    fixedTotal: fixedTotal, varAll: allExp.reduce((s,e)=>s+e.amount,0), viaMonth: _via.month }), rimanenzaCalc); }catch(_e){}
+    fixedTotal: fixedTotal, varAll: allExp.reduce((s,e)=>s+e.amount,0), viaMonth: _via.month }), _calcSenzaCasa); }catch(_e){}
+  // v332: ora nella rimanenza ci sono anche le Spese Casa: la correzione a mano si ritocca di quanto pesano (una volta sola per mese), così il valore che vedi non si sposta
+  try { if(window.EWFIX && EWFIX.migrateAdjCasa) EWFIX.migrateAdjCasa(yr, mo, _calcSenzaCasa, rimanenzaCalc); }catch(_e){}
   const rimanenza = (window.EWBUD && EWBUD.adjust) ? EWBUD.adjust(rimanenzaCalc, yr, mo) : rimanenzaCalc;
 
   const fmt = v => (v<0?'-':'')+'€'+Math.abs(v).toFixed(2).replace('.',',');
@@ -11462,6 +11450,7 @@ function updateRimanenzaCore() {
   if(el('rim-var-bonifici'))el('rim-var-bonifici').textContent= fmt(totBonif);
   if(el('rim-var-libere'))  el('rim-var-libere').textContent  = fmt(totLibere);
   try{ if(window.EWVIA) EWVIA.paint(_via, fmt); }catch(_e){}
+  try{ if(window.EWCASA) EWCASA.paint(_casa, fmt, _via.month); }catch(_e){}
   if(el('rim-tot-spese'))   el('rim-tot-spese').textContent   = fmt(totTutteSpese);
 
   // Progress bar consumo
@@ -11501,7 +11490,7 @@ function updateRimanenzaCore() {
   if(el('rim-prev-info')) {
     const mesiN = ['','Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
     const { spese: sp, arrivalDay: ad, prevMo: pm, prevYr: py } = getSpeseMesePrecedente(yr, mo);
-    const totPrev = Math.round((sp.reduce((s,e)=>s+e.amount,0) + _via.tail)*100)/100;
+    const totPrev = Math.round((sp.reduce((s,e)=>s+e.amount,0) + _via.tail + _casa.tail)*100)/100;
     const lastDayPrev = new Date(py, pm, 0).getDate();
     el('rim-prev-info').style.display = 'block';
     if(totPrev > 0) {
@@ -11557,7 +11546,7 @@ function updateRimanenzaCore() {
   const sumBal = el('sum-balance');
   if(sumInc)   sumInc.textContent   = fmt(totEntrate);
   if(sumFixed) sumFixed.textContent = fmt(fixedTotal);
-  if(sumVar)   sumVar.textContent   = fmt(totLibere + totBonif + _via.month);
+  if(sumVar)   sumVar.textContent   = fmt(totLibere + totBonif + _via.month + _casa.month);
   if(sumBal) { sumBal.textContent = fmt(rimanenza); sumBal.style.color = rimanenza>=0?'var(--green)':'var(--red)'; }
 
   // ── Nuovi elementi dashboard mensile ──
@@ -11588,7 +11577,7 @@ function updateRimanenzaCore() {
       const prevInc = load('income_'+dpy+'_'+dpm, []);
       const prevStip = ewSalary(prevInc);
       const prevTot = prevStip;   // v318: la liquidità parte dallo stipendio del mese prima (non dalle sue entrate extra)
-      const spesePrevTot = Math.round((spPrev.reduce((s,e)=>s+e.amount,0) + _via.tail)*100)/100;
+      const spesePrevTot = Math.round((spPrev.reduce((s,e)=>s+e.amount,0) + _via.tail + _casa.tail)*100)/100;
       sumDetail.style.display = 'block';
       sumDetail.innerHTML = 'Stip. '+mesiN[dpm]+' '+fmt(prevTot)+' − spese fine mese '+fmt(spesePrevTot);
     } else {
@@ -12384,11 +12373,14 @@ function renderWeek() {
   if(manEl)   manEl.textContent   = fmtW(weekManuale);
   if(tickEl)  tickEl.textContent  = fmtW(weekTickets);
   renderWeekBudgetBar(weekLibere); // budget bar basata su spese libere
+  // v332: Spese Casa del giorno = riquadro giallo a parte, FUORI da totali e budget della settimana
+  const _casaMap = (window.EWCASA && EWCASA.weekMap) ? EWCASA.weekMap(dates) : {};
   dates.forEach((d, i) => {
     const ds = localDateStr(d);
     const ds2 = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
     const dayExp = exp.filter(e => e.date===ds || e.date===ds2);
     const dayInc = incW.filter(i => i.date===ds || i.date===ds2);
+    const _casaDay = (window.EWCASA && EWCASA.dayHtml) ? EWCASA.dayHtml(_casaMap, ds) : '';
     const dayTotal = dayExp.filter(e => {
       const isBonRate = e.pay === 'bonifico' || e.cat === 'rata';
       return isBonRate || !vsIsExcluded(e); // fisse/giroconti escluse dal totale card
@@ -12437,7 +12429,8 @@ function renderWeek() {
             html += `</div>`;
           }
           return html;
-        })(): dayInc.length?'':'<div style="font-size:11px;color:var(--text-muted);padding:4px;">—</div>'}
+        })(): (dayInc.length||_casaDay)?'':'<div style="font-size:11px;color:var(--text-muted);padding:4px;">—</div>'}
+        ${_casaDay}
       </div>
       ${dayTotal>0?`<div style="padding:5px 8px;font-size:11px;text-align:right;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
         ${(() => {
@@ -18059,7 +18052,9 @@ function renderCasa() {
   const box = document.getElementById('casaVociContainer');
   if(!box) return;
   voci.forEach(v => { if(!casaCurrentYear[v.id]) casaCurrentYear[v.id] = new Date().getFullYear(); });
+  try{ if(window.EWCASA) EWCASA.beginRender(); }catch(_e){}
   box.innerHTML = voci.map(renderCasaVoceCard).join('');
+  try{ if(window.EWCASA) EWCASA.endRender(); }catch(_e){}
 }
 
 function renderCasaVoceCard(v) {
@@ -18095,6 +18090,7 @@ function renderCasaVoceCard(v) {
         <span class="casa-vimp">${casaFmt(p.importo)}</span>
         <span class="casa-vnote">${p.note||''}</span>
         <button class="casa-vdel" onclick="delCasaVersamento('${p.id}')" title="Elimina">🗑</button>
+        ${(window.EWCASA && EWCASA.rowChip) ? EWCASA.rowChip(p.id) : ''}
       </div>`).join('')
     : `<div class="casa-empty">Nessun versamento nel ${yr} — aggiungine uno qui sotto ↓</div>`;
 
@@ -18111,6 +18107,7 @@ function renderCasaVoceCard(v) {
     </div>
     <div class="casa-status">${statusLine}</div>
     ${v.nota ? `<div class="casa-nota">ℹ️ ${v.nota}</div>` : ''}
+    ${(window.EWCASA && EWCASA.voceLine) ? EWCASA.voceLine(v) : ''}
 
     <div class="casa-kpirow">
       <div class="casa-kpi gold"><div class="l">Pagato ${yr}</div><div class="v">${casaFmt(totAnno)}</div></div>
@@ -18187,14 +18184,17 @@ function addCasaVersamento(voceId) {
   if(!data){ showToast('⚠️ Inserisci una data'); return; }
   if(!importo || importo<=0){ showToast('⚠️ Inserisci un importo valido'); return; }
   const arr = getCasaPagamenti();
-  arr.push({ id:'casap_'+Date.now(), voceId, data, importo, note });
+  const _pid = 'casap_'+Date.now();
+  arr.push({ id:_pid, voceId, data, importo, note });
   saveCasaPagamenti(arr);
   casaCurrentYear[voceId] = parseInt(data.slice(0,4));
   casaExpanded[voceId] = true;
   bumpVersion();
   renderCasa();
+  try{ if(window.EWCASA) EWCASA.changed(); }catch(_e){}   // v332: Rimanenza e calendario si aggiornano subito
   renderCasaWeekWarning();
-  showToast('✅ Versamento registrato');
+  let _cn = ''; try{ _cn = window.EWCASA ? EWCASA.note(_pid) : ''; }catch(_e){}
+  showToast('✅ Versamento registrato' + _cn);
 }
 
 function delCasaVersamento(id) {
@@ -18204,6 +18204,7 @@ function _doDelCasaVersamento(id) {
   saveCasaPagamenti(getCasaPagamenti().filter(p=>p.id!==id));
   bumpVersion();
   renderCasa();
+  try{ if(window.EWCASA) EWCASA.changed(); }catch(_e){}
   renderCasaWeekWarning();
   showToast('🗑 Versamento eliminato');
 }
@@ -18227,7 +18228,7 @@ function renameCasaVoce(voceId) {
   const v = voci.find(v=>v.id===voceId);
   if(!v) return;
   const n = prompt('Nome voce:', v.name);
-  if(n && n.trim()) { v.name = n.trim(); saveCasaVoci(voci); bumpVersion(); renderCasa(); }
+  if(n && n.trim()) { v.name = n.trim(); saveCasaVoci(voci); bumpVersion(); renderCasa(); try{ if(window.EWCASA) EWCASA.changed(); }catch(_e){} }
 }
 
 function delCasaVoce(voceId) {
@@ -18238,6 +18239,7 @@ function _doDelCasaVoce(voceId) {
   saveCasaPagamenti(getCasaPagamenti().filter(p=>p.voceId!==voceId));
   bumpVersion();
   renderCasa();
+  try{ if(window.EWCASA) EWCASA.changed(); }catch(_e){}
   renderCasaWeekWarning();
   showToast('🗑 Voce eliminata');
 }
@@ -18248,9 +18250,9 @@ function openAddCasaVoceForm() {
   if(box.innerHTML){ box.innerHTML=''; return; }
   box.innerHTML = `<div class="casa-addform" style="grid-template-columns:70px 1fr auto;margin-top:14px;">
     <div class="fld"><label>Icona</label><input type="text" id="casaNewVoceIcon" placeholder="🧾" maxlength="4" style="text-align:center;font-size:18px;"></div>
-    <div class="fld"><label>Nome voce</label><input type="text" id="casaNewVoceName" placeholder="es. Acqua, Ascensore..."></div>
+    <div class="fld"><label>Nome voce</label><input type="text" id="casaNewVoceName" placeholder="es. Affitto, Mutuo, Acqua..."></div>
     <button class="btn btn-gold" onclick="addCasaVoce()">➕ Crea</button>
-  </div>`;
+  </div>` + ((window.EWCASA && EWCASA.quickHtml) ? EWCASA.quickHtml() : '');
 }
 function addCasaVoce() {
   const icon = document.getElementById('casaNewVoceIcon').value.trim() || '🧾';
@@ -18267,26 +18269,13 @@ function addCasaVoce() {
   showToast('✅ Voce "'+name+'" creata');
 }
 
-// ── Collegamento con Spese Settimanali: SOLO avviso, non tocca il budget reale ──
+// ── Collegamento con Spese Settimanali (v332): striscia gialla «Spese Casa della settimana · fuori dalle spese comuni» ──
+// I versamenti non entrano nei totali né nel budget della settimana, ma scalano dalla Rimanenza del mese. La striscia la scrive EWCASA.
 function renderCasaWeekWarning() {
   const box = document.getElementById('casaWeekWarning');
   if(!box) return;
-  const dates = getWeekDates(typeof weekOffset !== 'undefined' ? weekOffset : 0);
-  const monIso = localDateStr(dates[0]), sunIso = localDateStr(dates[6]);
-  const pagamenti = getCasaPagamenti().filter(p => p.data >= monIso && p.data <= sunIso);
-  if(!pagamenti.length) { box.innerHTML = ''; return; }
-  const voci = getCasaVoci();
-  const budget = load('vs_budget_sett', 130);
-  const totWeek = pagamenti.reduce((s,p)=>s+p.importo,0);
-  const left = budget - totWeek;
-  const righe = pagamenti.map(p=>{
-    const v = voci.find(v=>v.id===p.voceId);
-    return `${v?v.icon:'🏘️'} ${v?v.name:'Spesa casa'} <b>${casaFmt(p.importo)}</b> (${casaFmtDateIt(p.data)})`;
-  }).join(' · ');
-  box.innerHTML = `<div class="casa-week-warn">
-    <div class="ic">⚠️</div>
-    <div class="tx">Questa settimana — Spese Casa: ${righe}.<br>Budget ${casaFmt(budget)} − questo pagamento = <b>${left>=0?casaFmt(left):'-'+casaFmt(Math.abs(left))}</b> ${left>=0?'liberi per il resto della settimana':'oltre il budget libero'}.</div>
-  </div>`;
+  if(window.EWCASA && EWCASA.renderStrip) { EWCASA.renderStrip(); return; }
+  box.innerHTML = '';
 }
 
 // ===== SYNC CALENDAR / WEEK =====
@@ -27037,7 +27026,7 @@ function openWeekDayModal(ds, label) {
 
     document.getElementById('weekDetailTitle').textContent = label;
     const nLibere = libere.length + bonifici.length;
-    document.getElementById('weekDetailSubtitle').textContent = ds + ' · ' + nLibere + ' spese' + (fisse.length ? ' · ' + fisse.length + ' fisse/escluse' : '');
+    document.getElementById('weekDetailSubtitle').textContent = ds + ' · ' + nLibere + ' spese' + (fisse.length ? ' · ' + fisse.length + ' fisse/escluse' : '') + ((window.EWCASA && EWCASA.dayCount && EWCASA.dayCount(ds)) ? ' · ' + EWCASA.dayCount(ds) + ' Casa' : '');
 
     document.getElementById('weekDetailStats').innerHTML = [
       { label:'Totale', value: fmt(totAll), c:'var(--red)' },
@@ -27081,10 +27070,14 @@ function openWeekDayModal(ds, label) {
       html += '<div style="font-size:11px;color:#ffb400;font-weight:700;margin:12px 0 8px;letter-spacing:0.5px;">🏦 BONIFICI & RATE</div>';
       html += _weekExpRowsWithRata(bonifici, fmt);
     }
+    // v332: Spese Casa del giorno — riquadro giallo a parte, non nei totali
+    const _casaMod = (window.EWCASA && EWCASA.modalHtml) ? EWCASA.modalHtml(ds) : '';
     // Spiccioli: completamente nascosti (movimenti interni vault Revolut, non sono spese reali)
-    if(!allExp.length && !allInc.length) {
+    if(!allExp.length && !allInc.length && !_casaMod) {
       html = '<div style="text-align:center;padding:40px;color:var(--text-muted);">Nessuna spesa in questo giorno.</div>';
     }
+
+    html += _casaMod;
 
     // Nota del giorno
     const weekNotes = load('weekNotes', {});
@@ -34706,86 +34699,6 @@ body.light{
 :is(html,#_) body .pn-hint{display:block;margin-top:4px;font-weight:400;font-size:12px;color:var(--pn-l2)}
 @media (prefers-reduced-motion:reduce){:is(html,#_) body .pn-sdet summary::after{transition:none}}
 :is(html,#_) body .main-content:has(#sec-piano.active)>.month-selector{display:none!important}
-/* v332 · Preventivo (Piano › Simula) */
-:is(html,#_) body .pn{--pn-seg2:#636366}
-:is(html,#_) body.light .pn{--pn-seg2:#ffffff}
-:is(html,#_) body .pn-smode{margin-top:10px;background:var(--fill3)}
-:is(html,#_) body .pn-smode button{font-weight:600}
-:is(html,#_) body .pn-smode button[aria-pressed="true"]{background:var(--pn-seg2);color:var(--label);box-shadow:0 1px 4px rgba(0,0,0,.16),0 0 0 .5px var(--hair)}
-:is(html,#_) body .pn-smcap{margin:8px 4px 0;color:var(--pn-l2);font-size:12.5px}
-:is(html,#_) body #pnPv{display:flex;flex-direction:column;min-width:0}
-:is(html,#_) body .pn-pvhero .pn-hero-k{margin-top:8px}
-:is(html,#_) body .pn-pvcard .pn-h3{margin-bottom:10px}
-:is(html,#_) body .pn-pvsal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--hair)}
-:is(html,#_) body .pn-pvsal label{display:block;min-width:0}
-:is(html,#_) body .pn-pvhd,:is(html,#_) body .pn-pvrow{display:grid;grid-template-columns:minmax(0,1fr) 104px 44px;gap:8px;align-items:center}
-:is(html,#_) body .pn-pvhd{margin-top:12px;font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--pn-l2)}
-:is(html,#_) body .pn-pvhd span:nth-child(1){padding-left:12px}
-:is(html,#_) body .pn-pvhd span:nth-child(2){text-align:right;padding-right:10px}
-:is(html,#_) body .pn-pvrow{margin-top:6px}
-:is(html,#_) body .pn-pvrow .pn-vamt{width:100%}
-:is(html,#_) body .pn-pvname{width:100%;min-height:44px;padding:4px 12px;font-weight:500}
-:is(html,#_) body .pn-pvx{width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--pn-l2);font-size:15px;line-height:1;padding:0}
-:is(html,#_) body .pn-pvx:active{background:var(--fill3)}
-:is(html,#_) body .pn-pvcard .pn-empty{margin-top:12px}
-:is(html,#_) body .pn-pvchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-:is(html,#_) body .pn-pvchips+.pn-hint{margin:6px 2px 0}
-:is(html,#_) body .pn-pvadd{display:flex;margin-top:8px}
-:is(html,#_) body .pn-pvadd .pn-btn{padding-left:12px}
-:is(html,#_) body .pn-pvtot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;padding-top:12px;border-top:1px solid var(--hair);color:var(--pn-l2);font-size:14px;font-weight:600}
-:is(html,#_) body .pn-pvtot b{font:650 16px var(--font-num);font-variant-numeric:tabular-nums;color:var(--label);white-space:nowrap}
-:is(html,#_) body .pn-pvcard .pn-rim{margin-top:2px;padding-top:6px;border-top:0}
-:is(html,#_) body .pn-pvcard .pn-rim span{min-width:0}
-:is(html,#_) body .pn-pvcard .pn-rim b{white-space:nowrap}
-:is(html,#_) body .pn-pvcard .pos{color:var(--good)}
-:is(html,#_) body .pn-pvcard .neg{color:var(--pn-neg)}
-/* nel tema chiaro una vecchia regola generale (body.light p, span, div… {color:#1a1830 !important}) spegneva i colori che hanno un significato
-   (il rosso di «ti mancano», il verde/arancio/rosso del verdetto): nel Piano li rimette, come nel tema scuro */
-:is(html,#_) body.light .pn .pn-hero-n.neg,:is(html,#_) body.light .pn .neg,:is(html,#_) body.light .pn .pn-runout,:is(html,#_) body.light .pn .pn-runout b,:is(html,#_) body.light .pn .pn-vd.no,:is(html,#_) body.light .pn .pn-yc.no .v{color:var(--pn-neg)!important}
-:is(html,#_) body.light .pn .pos,:is(html,#_) body.light .pn .pn-vd.ok,:is(html,#_) body.light .pn .pn-yc.ok .v{color:var(--good)!important}
-:is(html,#_) body.light .pn .pn-vd.tight,:is(html,#_) body.light .pn .pn-yc.tight .v{color:var(--warn)!important}
-/* v333 · Stampa e PDF del preventivo */
-:is(html,#_) body .pn-pvout{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--hair)}
-/* il foglio (#tc-print-frame, già previsto dallo stile di stampa dell'app: con body.tc-printing si stampa solo lui). A schermo resta nascosto. */
-#tc-print-frame.pvp{font:12px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif!important;color:#111!important;background:#fff!important;max-width:720px!important;margin:0 auto!important}
-#tc-print-frame.pvp .pvp-h{display:flex!important;justify-content:space-between!important;align-items:flex-end!important;gap:16px!important;border-bottom:2.5px solid #c9a84c!important;padding-bottom:8px!important;margin-bottom:18px!important}
-#tc-print-frame.pvp h1{margin:0!important;font-size:21px!important;font-weight:800!important;line-height:1.15!important;color:#111!important}
-#tc-print-frame.pvp small{display:block!important;font-size:10px!important;color:#777!important;margin-top:3px!important}
-#tc-print-frame.pvp .pvp-hr{text-align:right!important;white-space:nowrap!important}
-#tc-print-frame.pvp table{width:100%!important;border-collapse:collapse!important;margin:0!important}
-#tc-print-frame.pvp td,#tc-print-frame.pvp th{padding:7px 0!important;text-align:left!important;vertical-align:baseline!important;color:#111!important;background:transparent!important}
-#tc-print-frame.pvp .n{text-align:right!important;white-space:nowrap!important;font-variant-numeric:tabular-nums!important;padding-left:16px!important}
-#tc-print-frame.pvp .pvp-s td{font-size:14px!important;font-weight:700!important;padding:2px 0 14px!important}
-#tc-print-frame.pvp th{font-size:9px!important;font-weight:700!important;letter-spacing:.7px!important;text-transform:uppercase!important;color:#888!important;border-bottom:1.5px solid #c9a84c!important;padding:0 0 5px!important}
-#tc-print-frame.pvp tbody td{border-bottom:1px solid #e6e6e6!important;font-size:12.5px!important}
-#tc-print-frame.pvp tr.pvp-tot td{border-top:1.5px solid #b9b9b9!important;border-bottom:0!important;padding-top:11px!important;font-weight:700!important;font-size:13px!important}
-#tc-print-frame.pvp tr.pvp-res td{border-bottom:0!important;padding-top:3px!important;font-weight:800!important;font-size:15px!important}
-#tc-print-frame.pvp tr{break-inside:avoid!important;page-break-inside:avoid!important}
-#tc-print-frame.pvp .pvp-v{margin:14px 0 0!important;font-size:12px!important;color:#111!important}
-#tc-print-frame.pvp .pvp-f{margin:24px 0 0!important;padding-top:8px!important;border-top:1px solid #e6e6e6!important;font-size:9.5px!important;color:#888!important}
-#tc-print-frame.pvp .pos,#tc-print-frame.pvp tr.pos td{color:#1a854a!important}
-#tc-print-frame.pvp .neg,#tc-print-frame.pvp tr.neg td{color:#c0392b!important}
-#tc-print-frame.pvp .warn{color:#a86b00!important}
-/* mentre si stampa il foglio: pagina bianca (niente sfondo scuro né sfumature dell'app, niente spazio per il piè di pagina) */
-@media print{:is(html,#_).pv-printing,:is(html,#_).pv-printing body{background:#fff!important;background-image:none!important;color-scheme:light!important}
-:is(html,#_).pv-printing body{min-height:0!important;height:auto!important;padding:0!important;margin:0!important}
-:is(html,#_).pv-printing body::before,:is(html,#_).pv-printing body::after{content:none!important;display:none!important;background:none!important}}
-/* v334 · Entrate extra */
-:is(html,#_) body .pn-pvsec-e{padding:2px 0 10px;border-bottom:1px solid var(--hair)}
-:is(html,#_) body .pn-pvadd{flex-wrap:wrap;gap:8px}
-:is(html,#_) body .pn-pvsec-e .pn-pvadd{margin-top:6px}
-:is(html,#_) body #pnPvList .pn-pvrow.ent input.pn-vamt{color:var(--good)!important}
-:is(html,#_) body .pn-pvtot.pn-pvtot-u{border-top:0;margin-top:2px;padding-top:4px}
-#tc-print-frame.pvp .pvp-te{margin-bottom:18px!important}
-:is(html,#_) body .pn-tbtn{margin-left:8px;min-height:34px;padding:4px 12px;border:0;border-radius:10px;background:var(--ac-soft);color:var(--act);font-weight:700;font-size:13.5px}
-@media (max-width:420px){:is(html,#_) body .pn-pvhd,:is(html,#_) body .pn-pvrow{grid-template-columns:minmax(0,1fr) 96px 40px;gap:6px}
-:is(html,#_) body .pn-pvx{width:40px}}
-@media (max-width:360px){:is(html,#_) body .pn-pvhd,:is(html,#_) body .pn-pvrow{grid-template-columns:minmax(0,1fr) 88px 36px}
-:is(html,#_) body .pn-pvrow .pn-vamt{padding-left:6px;padding-right:8px}
-:is(html,#_) body .pn-pvname{padding-left:10px;padding-right:8px}
-:is(html,#_) body .pn-pvx{width:36px}}
-@media screen and (min-width:900px) and (min-height:560px){:is(html,#_) body.ew-focus #sec-piano .pn-smode,:is(html,#_) body.ew-focus #sec-piano .pn-smcap,:is(html,#_) body.ew-focus #sec-piano #pnPv{grid-column:1/-1}
-:is(html,#_) body.ew-focus #sec-piano #pnPv{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:var(--wgap,18px);align-items:start}}
 </style>
 <script id="az-js">
 /* ═══════════════════════════════════════════════════════════════
@@ -35730,6 +35643,474 @@ var EWVIA = (function () {
 if (typeof module !== 'undefined' && module.exports) module.exports = EWVIA;
 
 </script>
+<script id="casa-link-js">
+/* ═══════════════════════════════════════════════════════════════
+   EWCASA — v332 · Le Spese Casa scalano dalla Rimanenza e compaiono (in giallo, fuori budget) nel calendario settimanale.
+   Motore puro + testi + adattatore. Dati: gli stessi di prima (casaVoci, casaPagamenti): nessuna chiave nuova.
+   Si aggancia a updateRimanenza() (mese, coda dal giorno dello stipendio, riga «🏘️ Casa»), a renderWeek() e alla scheda Spese Casa.
+   ═══════════════════════════════════════════════════════════════ */
+var EWCASA = (function () {
+  'use strict';
+  /* ───────────────────────── motore puro (nessun accesso a DOM o storage) ─────────────────────────
+     Le Spese Casa (condominio, riscaldamento, affitto, mutuo…) scalano dalla Rimanenza UNA volta, nel mese della data del versamento,
+     e dal giorno dello stipendio in poi anche dalla liquidità del mese dopo (come tutte le altre spese).
+     Non scalano due volte se:
+       · la voce ha lo stesso nome di una Spesa Fissa (la Rimanenza sottrae già l'intera lista delle fisse) → stato «fixed»;
+       · l'hai spenta a mano (voce.noRim) → stato «off»;
+       · lo stesso pagamento è già tra le spese importate (stesso importo, date vicine; banca/Satispay/Revolut, oppure una spesa a mano
+         che nomina la voce) → stato «dup».
+     Nel calendario settimanale i versamenti stanno SEMPRE in un riquadro a parte, fuori dai totali e dal budget della settimana. */
+
+  var WIN_BEFORE = 3, WIN_AFTER = 8;                          // giorni tra il versamento e l'addebito registrato (come i viaggi)
+  var BANK_SRC = { sella: 1, revolut: 1, satispay: 1 };      // «source» delle spese che vengono da banca / app di pagamento
+  var SPIC = /accredita\s*eur|savings?\s*vault|spare\s*change|round[\s-]?up/i;   // giroconti su conti risparmio: non sono pagamenti
+  var STOP = { spese: 1, spesa: 1, casa: 1, del: 1, della: 1, delle: 1, dei: 1, per: 1, rata: 1, rate: 1, mensile: 1, mensili: 1, and: 1, the: 1 };
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function r2(v) { return Math.round((+v || 0) * 100) / 100; }
+  // «AAAA-MM-GG…» oppure «GG/MM/AAAA» → «AAAA-MM-GG» (o '')
+  function isoOf(s) {
+    s = String(s == null ? '' : s);
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+    if (m) return m[1] + '-' + m[2] + '-' + m[3];
+    m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
+    return m ? m[3] + '-' + pad(+m[2]) + '-' + pad(+m[1]) : '';
+  }
+  function ymd(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoOf(s));
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3], t = new Date(Date.UTC(y, mo - 1, d));
+    return (t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d) ? { y: y, m: mo, d: d } : null;   // 31 febbraio, mese 13… → non valida
+  }
+  function dayNum(s) { var p = ymd(s); return p ? Math.round(Date.UTC(p.y, p.m - 1, p.d) / 86400000) : NaN; }
+  function ymKey(y, m) { return y + '_' + m; }                // stesso formato di periodKey(): mese senza zero iniziale
+
+  function norm(s) {
+    s = String(s == null ? '' : s).toLowerCase();
+    try { s = s.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (e) { }
+    return s.replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  // parole che contano di un nome (senza «spese», «casa», «rata»…), tagliate a 6 lettere: «condominio» e «condominiali» diventano «condom»
+  function stems(s) {
+    return norm(s).split(' ').filter(function (w) { return w.length >= 3 && !STOP[w]; }).map(function (w) { return w.slice(0, 6); });
+  }
+  // due nomi indicano la stessa cosa se tutte le parole del più corto compaiono nell'altro («Affitto» = «Affitto casa»; «Mutuo» = «Rata mutuo»)
+  function sameName(a, b) {
+    var x = stems(a), y = stems(b);
+    if (!x.length || !y.length) return false;
+    var s = x.length <= y.length ? x : y, l = x.length <= y.length ? y : x;
+    return s.every(function (w) { return l.indexOf(w) >= 0; });
+  }
+  // il testo di una spesa (descrizione + categoria) nomina la voce?
+  function mentions(text, name) {
+    var n = stems(name);
+    if (!n.length) return false;
+    var t = norm(text).split(' ').map(function (w) { return w.slice(0, 6); });
+    return n.every(function (w) { return t.indexOf(w) >= 0; });
+  }
+
+  // tutti i versamenti, con data e importo validi, in un elenco piatto
+  function items(voci, pags) {
+    var byId = {};
+    (voci || []).forEach(function (v) { if (v && v.id != null) byId[String(v.id)] = v; });
+    var out = [];
+    (pags || []).forEach(function (p) {
+      if (!p) return;
+      var ds = isoOf(p.data), a = r2(p.importo);
+      if (!ymd(ds) || !(a > 0)) return;
+      var v = byId[String(p.voceId)] || null;
+      out.push({ key: String(p.id), id: String(p.id), voceId: String(p.voceId), ds: ds, amount: a, note: p.note || '',
+        name: v ? String(v.name || '') : 'Spesa casa', icon: v ? (v.icon || '🏘️') : '🏘️',
+        st: 'on', dup: false, match: null, fixedName: '' });
+    });
+    return out;
+  }
+
+  // «off» = spenta a mano · «fixed» = c'è già una spesa fissa con lo stesso nome
+  function classify(its, voci, fixedNamesFor) {
+    var byId = {}, cache = {};
+    (voci || []).forEach(function (v) { if (v && v.id != null) byId[String(v.id)] = v; });
+    its.forEach(function (t) {
+      t.st = 'on'; t.dup = false; t.match = null; t.fixedName = '';
+      var v = byId[t.voceId];
+      if (v && v.noRim === true) { t.st = 'off'; return; }
+      var y = ymd(t.ds).y, names = cache[y] || (cache[y] = (fixedNamesFor ? fixedNamesFor(y) : []) || []);
+      for (var i = 0; i < names.length; i++) if (sameName(names[i], t.name)) { t.st = 'fixed'; t.fixedName = String(names[i]); return; }
+    });
+    return its;
+  }
+
+  function amountOk(t, r) { var b = +r.amount; return b > 0 && Math.abs(t.amount - b) <= 0.011; }
+
+  // abbina (uno a uno) i versamenti che scalerebbero alle spese già registrate: restituisce gli stessi oggetti con st «dup» e match
+  function match(its, regsFor) {
+    var used = {}, rf = regsFor || function () { return []; };
+    var order = its.filter(function (t) { return t.st === 'on'; }).sort(function (a, b) {
+      return dayNum(a.ds) - dayNum(b.ds) || a.amount - b.amount || (a.key < b.key ? -1 : 1);
+    });
+    order.forEach(function (t) {
+      var tn = dayNum(t.ds), p = ymd(t.ds), best = null, months = {};
+      [-WIN_BEFORE, 0, WIN_AFTER].forEach(function (off) {
+        var d = new Date(Date.UTC(p.y, p.m - 1, p.d + off)); months[ymKey(d.getUTCFullYear(), d.getUTCMonth() + 1)] = 1;
+      });
+      Object.keys(months).forEach(function (ym) {
+        (rf(ym) || []).forEach(function (r, i) {
+          // i controlli sono tutti «e»: prima i più economici e selettivi (importo, data), il confronto dei testi solo per chi li supera
+          if (!r || !amountOk(t, r)) return;
+          var rd = isoOf(r.date), dd = dayNum(rd) - tn;
+          if (!isFinite(dd) || dd < -WIN_BEFORE || dd > WIN_AFTER) return;
+          if (SPIC.test(String(r.desc || ''))) return;
+          var named = mentions(String(r.desc || '') + ' ' + String(r.cat || ''), t.name);
+          if (!BANK_SRC[r.source] && !named) return;              // le spese a mano contano solo se nominano la voce
+          var rk = ym + '#' + (r.id != null ? r.id : 'i' + i) + '@' + rd + '@' + r.amount;
+          if (used[rk]) return;
+          var score = [named ? 0 : 1, Math.abs(dd), Math.abs(+r.amount - t.amount)];
+          if (!best || score[0] < best.score[0] || (score[0] === best.score[0] && (score[1] < best.score[1] || (score[1] === best.score[1] && score[2] < best.score[2])))) best = { rk: rk, r: r, score: score, date: rd };
+        });
+      });
+      if (best) { used[best.rk] = 1; t.st = 'dup'; t.dup = true; t.match = { id: best.r.id, date: best.date, amount: +best.r.amount, source: best.r.source, desc: best.r.desc || '' }; }
+    });
+    return its;
+  }
+
+  // ctx = { fixedNamesFor(anno) → [nomi delle spese fisse], regsFor('AAAA_M') → spese registrate di quel mese }
+  function compute(voci, pags, ctx) {
+    ctx = ctx || {};
+    var its = items(voci, pags);
+    classify(its, voci, ctx.fixedNamesFor);
+    match(its, ctx.regsFor);
+    return its;
+  }
+
+  function blank() { return { total: 0, n: 0, dupN: 0, dupTotal: 0, fixedN: 0, fixedTotal: 0, offN: 0, offTotal: 0 }; }
+  function bucket(o, t) {
+    if (t.st === 'on') { o.total += t.amount; o.n++; }
+    else if (t.st === 'dup') { o.dupN++; o.dupTotal += t.amount; }
+    else if (t.st === 'fixed') { o.fixedN++; o.fixedTotal += t.amount; }
+    else if (t.st === 'off') { o.offN++; o.offTotal += t.amount; }
+  }
+  function close(o) { o.total = r2(o.total); o.dupTotal = r2(o.dupTotal); o.fixedTotal = r2(o.fixedTotal); o.offTotal = r2(o.offTotal); return o; }
+
+  // versamenti del mese (yr, mo): quelli che scalano e quelli che non scalano (con il motivo)
+  function sumMonth(its, yr, mo) {
+    var o = blank();
+    its.forEach(function (t) { var p = ymd(t.ds); if (p && p.y === yr && p.m === mo) bucket(o, t); });
+    return close(o);
+  }
+
+  // come per le spese normali: quelli del mese precedente dal giorno dello stipendio in poi riducono la liquidità del mese
+  function sumTail(its, yr, mo, arrivalDay) {
+    var py = mo === 1 ? yr - 1 : yr, pm = mo === 1 ? 12 : mo - 1, o = { total: 0, n: 0 };
+    its.forEach(function (t) {
+      var p = ymd(t.ds); if (!p || p.y !== py || p.m !== pm || t.st !== 'on' || p.d < (+arrivalDay || 1)) return;
+      o.total += t.amount; o.n++;
+    });
+    o.total = r2(o.total);
+    return o;
+  }
+
+  function calcFrom(its, yr, mo, arrivalDay) {
+    var m = sumMonth(its, yr, mo), t = sumTail(its, yr, mo, arrivalDay);
+    return { month: m.total, n: m.n, dupN: m.dupN, dupTotal: m.dupTotal, fixedN: m.fixedN, fixedTotal: m.fixedTotal, offN: m.offN, offTotal: m.offTotal, tail: t.total, tailN: t.n };
+  }
+
+  // versamenti di un giorno / di un intervallo di giorni (date «AAAA-MM-GG», estremi inclusi)
+  function onDay(its, ds) { return its.filter(function (t) { return t.ds === ds; }); }
+  function between(its, fromDs, toDs) { return its.filter(function (t) { return t.ds >= fromDs && t.ds <= toDs; }); }
+
+  var core = {
+    items: items, classify: classify, match: match, compute: compute, sumMonth: sumMonth, sumTail: sumTail, calcFrom: calcFrom,
+    onDay: onDay, between: between, sameName: sameName, mentions: mentions, isoOf: isoOf, ymd: ymd, dayNum: dayNum, r2: r2, norm: norm,
+    CONST: { WIN_BEFORE: WIN_BEFORE, WIN_AFTER: WIN_AFTER }
+  };
+  return core;
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = EWCASA;
+
+/* ───────────────────────── EWCASA · testi e stile (funzioni pure: restituiscono HTML, non toccano né DOM né storage) ───────────────────────── */
+(function (C) {
+  'use strict';
+  var GG = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+  function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function eur(v) { return '€' + Math.abs(C.r2(v)).toFixed(2).replace('.', ','); }
+  function itDay(ds) { var p = String(ds || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
+  function itFull(ds) { var p = String(ds || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+  function dow(ds) { var d = new Date(ds + 'T12:00:00'); return isNaN(d) ? '' : GG[d.getDay()]; }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+  // giallo: iOS «yellow» (scuro) e un oro scuro leggibile su fondo chiaro; il testo ha sempre contrasto ≥ 4,5:1 sul suo riquadro
+  var CSS =
+    ':root{--cy:#ffd60a;--cy-bg:rgba(255,214,10,.14);--cy-bg2:rgba(255,214,10,.24);--cy-bd:rgba(255,214,10,.50);--cy-tx:#ffd60a;--cy-tx2:#ffe98a}' +
+    'body.light{--cy:#c99700;--cy-bg:rgba(255,204,0,.22);--cy-bg2:rgba(255,204,0,.34);--cy-bd:rgba(160,120,0,.55);--cy-tx:#6b4e00;--cy-tx2:#6b4e00}' +
+    '.cw-blk{margin:4px 0 3px;padding:4px 6px 5px;border-radius:9px;background:var(--cy-bg);border:1px solid var(--cy-bd);border-left:3px solid var(--cy);text-align:left}' +
+    '.cw-hd{font-size:9.5px;font-weight:800;letter-spacing:.1px;color:var(--cy-tx);margin-bottom:2px;line-height:1.25;overflow-wrap:anywhere}' +
+    '.cw-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 6px;font-size:11px;line-height:1.35;color:var(--text)}' +
+    '.cw-nm{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}' +
+    '.cw-am{flex:none;margin-left:auto;font-weight:800;color:var(--cy-tx);font-variant-numeric:tabular-nums}' +
+    '.cw-no .cw-nm{opacity:.75}.cw-no .cw-am{text-decoration:line-through;opacity:.75}' +
+    '.cw-chip{display:inline-flex;align-items:center;gap:3px;max-width:100%;font-size:9px;font-weight:700;line-height:1.5;padding:0 6px;border-radius:999px;background:var(--cy-bg2);color:var(--cy-tx2);white-space:normal;overflow-wrap:anywhere}' +
+    '.cw-chip-l{font-size:11px;padding:1px 8px;align-self:flex-start}' +
+    '.cw-vchip{flex:0 0 100%;order:9}.cw-vchip .cw-chip{font-size:10.5px;padding:1px 8px}' +
+    ':is(html,#_) body .casa-vrow{flex-wrap:wrap}' +
+    ':is(html,#_) body .casa-week-warn{background:var(--cy-bg);border:1.5px solid var(--cy-bd);border-left:4px solid var(--cy);border-radius:12px;align-items:flex-start}' +
+    ':is(html,#_) body .casa-week-warn .tx{color:var(--text);font-size:12.5px;line-height:1.55}' +
+    ':is(html,#_) body .casa-week-warn .tx b{color:var(--cy-tx)}' +
+    '.cw-sub{display:block;margin-top:3px;font-size:11.5px;color:var(--text-muted)}' +
+    '.cw-mod{margin-top:12px;border-radius:12px;background:var(--cy-bg);border:1px solid var(--cy-bd);border-left:4px solid var(--cy);padding:10px 12px}' +
+    '.cw-mod-hd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;align-items:baseline;margin-bottom:6px;font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--cy-tx)}' +
+    '.cw-mod-hd small{font-size:10.5px;font-weight:600;letter-spacing:0;color:var(--text-muted)}' +
+    '.cw-mrow{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--cy-bd)}' +
+    '.cw-mod-hd+.cw-mrow{border-top:0}' +
+    '.cw-mic{font-size:20px;line-height:1.1}' +
+    '.cw-mmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--text)}' +
+    '.cw-mmid small{font-size:11px;color:var(--text-muted);font-style:italic;overflow-wrap:anywhere}' +
+    '.cw-mam{flex:none;font-size:15px;font-weight:800;color:var(--cy-tx);font-variant-numeric:tabular-nums}' +
+    '.cw-mrow.cw-no .cw-mam{text-decoration:line-through;opacity:.7}' +
+    '.cw-rimline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 10px;padding:6px 10px;border-radius:9px;background:var(--cy-bg);border:1px solid var(--cy-bd);font-size:12px;line-height:1.4;color:var(--text)}' +
+    '.cw-rimline .t{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}' +
+    '.cw-rimline button{flex:none;background:transparent;border:1px solid var(--cy-bd);color:var(--cy-tx);border-radius:8px;padding:3px 10px;font:600 11.5px/1.4 var(--font,system-ui);cursor:pointer}' +
+    '.cw-rimline.off{background:transparent;border-style:dashed;color:var(--text-muted)}' +
+    '.cw-quick{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:12px;font-size:11.5px;color:var(--text-muted)}' +
+    '.cw-quick button{background:var(--cy-bg);border:1px solid var(--cy-bd);color:var(--cy-tx);border-radius:999px;padding:4px 12px;font:600 12px/1.4 var(--font,system-ui);cursor:pointer}';
+
+  var SRC = { sella: 'dalla banca', revolut: 'da Revolut', satispay: 'da Satispay' };
+
+  // etichetta corta (riquadro del giorno, elenco versamenti)
+  function chipShort(t) {
+    if (t.st === 'dup') return '🏦 già in banca';
+    if (t.st === 'fixed') return '🏠 già nelle Fisse';
+    if (t.st === 'off') return '⏸ non scalata';
+    return '';
+  }
+  // etichetta lunga (finestra del giorno)
+  function chipLong(t) {
+    if (t.st === 'dup') {
+      var m = t.match || {};
+      return '🏦 Già importata ' + (SRC[m.source] || 'tra le spese') + (m.date ? ' (' + itFull(m.date) + ', ' + eur(m.amount) + ')' : '') + ': non conta due volte';
+    }
+    if (t.st === 'fixed') return '🏠 C’è già «' + t.fixedName + '» nelle Spese Fisse: non conta due volte';
+    if (t.st === 'off') return '⏸ Non scala dalla Rimanenza (voce disattivata)';
+    return '✅ Scala dalla Rimanenza';
+  }
+  function chipTitle(t) { return t.st === 'on' ? '' : chipLong(t); }
+
+  // riquadro giallo dentro la scheda del giorno (calendario settimanale)
+  function dayBlock(its) {
+    if (!its || !its.length) return '';
+    var rows = its.map(function (t) {
+      var no = t.st !== 'on';
+      return '<div class="cw-row' + (no ? ' cw-no' : '') + '" title="' + esc(chipTitle(t)) + '"><span class="cw-nm">' + esc(t.icon) + ' ' + esc(t.name) + '</span><span class="cw-am">' + eur(t.amount) + '</span></div>' +
+        (no ? '<div><span class="cw-chip">' + esc(chipShort(t)) + '</span></div>' : '');
+    }).join('');
+    return '<div class="cw-blk" role="group" aria-label="Spese Casa, fuori dalle spese comuni"><div class="cw-hd">🏘️ Casa · fuori budget</div>' + rows + '</div>';
+  }
+
+  // striscia sopra la griglia della settimana (sostituisce il vecchio avviso)
+  function weekStrip(its) {
+    if (!its || !its.length) return '';
+    var tot = 0;
+    var parts = its.map(function (t) {
+      if (t.st === 'on') tot += t.amount;
+      return esc(t.icon) + ' ' + esc(t.name) + ' <b>' + eur(t.amount) + '</b> (' + dow(t.ds) + ' ' + itDay(t.ds) + ')' + (t.st !== 'on' ? ' <span class="cw-chip">' + esc(chipShort(t)) + '</span>' : '');
+    });
+    tot = C.r2(tot);
+    var sub = tot > 0
+      ? 'Scalano dalla Rimanenza (' + eur(tot) + '). Non sono nei totali né nella barra del budget: i soldi liberi della settimana restano tuoi.'
+      : 'Sono già conteggiate altrove: non scalano niente di nuovo dalla Rimanenza.';
+    return '<div class="casa-week-warn"><div class="ic">🏘️</div><div class="tx"><b>Spese Casa della settimana</b> · fuori dalle spese comuni<br>' + parts.join(' · ') + '<span class="cw-sub">' + sub + '</span></div></div>';
+  }
+
+  // sezione gialla nella finestra del giorno
+  function dayModal(its) {
+    if (!its || !its.length) return '';
+    var rows = its.map(function (t) {
+      return '<div class="cw-mrow' + (t.st !== 'on' ? ' cw-no' : '') + '"><span class="cw-mic" aria-hidden="true">' + esc(t.icon) + '</span><span class="cw-mmid"><b>' + esc(t.name) + '</b>' +
+        (t.note ? '<small>' + esc(t.note) + '</small>' : '') + '<span class="cw-chip cw-chip-l">' + esc(chipLong(t)) + '</span></span><span class="cw-mam">' + eur(t.amount) + '</span></div>';
+    }).join('');
+    return '<div class="cw-mod"><div class="cw-mod-hd"><span>🏘️ SPESE CASA</span><small>fuori dalle spese comuni · non sono nel totale della settimana</small></div>' + rows + '</div>';
+  }
+
+  // riga sotto la riga di dettaglio «🏘️ Casa» della Rimanenza
+  function rimNote(c) {
+    var n = (c.n || 0) + (c.dupN || 0) + (c.fixedN || 0) + (c.offN || 0);
+    if (!n) return '';
+    var t = '🏘️ ' + plural(n, 'versamento Casa', 'versamenti Casa') + ' questo mese';
+    if (c.dupN) t += ' · ' + plural(c.dupN, 'già importato', 'già importati') + ', non contat' + (c.dupN === 1 ? 'o' : 'i') + ' due volte';
+    if (c.fixedN) t += ' · ' + plural(c.fixedN, 'già nelle', 'già nelle') + ' Spese Fisse';
+    if (c.offN) t += ' · ' + plural(c.offN, 'non scalato', 'non scalati') + ' (voce disattivata)';
+    return t;
+  }
+  function varNote(viaMonth, casaMonth) {
+    var t = 'Spese reali del mese';
+    if (viaMonth > 0) t += ' · di cui viaggi ' + eur(viaMonth);
+    if (casaMonth > 0) t += ' · Casa ' + eur(casaMonth);
+    return t;
+  }
+
+  // riga di stato nella scheda della voce: «Scala dalla Rimanenza» / «già nelle Fisse» / «disattivata»
+  function voceLine(v, fixedName) {
+    var id = String(v.id).replace(/'/g, '');
+    if (v.noRim === true) return '<div class="cw-rimline off"><span class="t">⏸ Non scala dalla Rimanenza (l’hai disattivata)</span><button type="button" onclick="EWCASA.toggle(\'' + id + '\')">Riattiva</button></div>';
+    if (fixedName) return '<div class="cw-rimline"><span class="t">🏠 C’è già «' + esc(fixedName) + '» nelle Spese Fisse: la Rimanenza la sottrae già, quindi qui non conta due volte. (Se non è la stessa cosa, rinomina la voce.)</span></div>';
+    return '<div class="cw-rimline"><span class="t">🏘️ Ogni versamento scala dalla Rimanenza del mese e compare in giallo nel calendario settimanale.</span><button type="button" onclick="EWCASA.toggle(\'' + id + '\')">Non scalare</button></div>';
+  }
+  function rowChip(t) { return t && t.st !== 'on' ? '<span class="cw-vchip"><span class="cw-chip" title="' + esc(chipLong(t)) + '">' + esc(chipShort(t)) + '</span></span>' : ''; }
+
+  // suggerimenti rapidi nel modulo «Nuova voce»
+  function quick(existingNames) {
+    var all = [['🏠', 'Affitto'], ['🏦', 'Mutuo']];
+    var have = (existingNames || []);
+    var chips = all.filter(function (q) { return !have.some(function (n) { return C.sameName(n, q[1]); }); });
+    if (!chips.length) return '';
+    return '<div class="cw-quick"><span>Suggerite:</span>' + chips.map(function (q) {
+      return '<button type="button" onclick="EWCASA.quick(\'' + q[0] + '\',\'' + q[1] + '\')">' + q[0] + ' ' + q[1] + '</button>';
+    }).join('') + '</div>';
+  }
+
+  C.view = { CSS: CSS, esc: esc, eur: eur, plural: plural, chipShort: chipShort, chipLong: chipLong, dayBlock: dayBlock, weekStrip: weekStrip, dayModal: dayModal,
+    rimNote: rimNote, varNote: varNote, voceLine: voceLine, rowChip: rowChip, quick: quick, dow: dow, itDay: itDay };
+})(EWCASA);
+
+/* ───────────────────────── EWCASA · adattatore DOM (storage e schermate di GoBank) ───────────────────────── */
+(function (C) {
+  'use strict';
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  var V = C.view;
+
+  function $(id) { return document.getElementById(id); }
+  function L(k, d) { try { var v = load(k, d); return v === undefined ? d : v; } catch (e) { return d; } }
+  function zero() { return { month: 0, n: 0, dupN: 0, dupTotal: 0, fixedN: 0, fixedTotal: 0, offN: 0, offTotal: 0, tail: 0, tailN: 0 }; }
+
+  // lo stile si aggiunge una volta sola, in coda a tutti gli altri
+  (function injectCss() {
+    try {
+      if ($('casa-link-css')) return;
+      var s = document.createElement('style'); s.id = 'casa-link-css'; s.textContent = V.CSS;
+      (document.head || document.documentElement).appendChild(s);
+    } catch (e) { }
+  })();
+
+  function voci() { try { return getCasaVoci() || []; } catch (e) { return []; } }
+  function pags() { try { return getCasaPagamenti() || []; } catch (e) { return []; } }
+  // nomi delle spese fisse dell'anno: la rimanenza le sottrae TUTTE, quindi una voce Casa con lo stesso nome non va sottratta di nuovo
+  function fixedNames(y) {
+    var list = [];
+    try { list = (typeof getFixedItemsForYear === 'function') ? getFixedItemsForYear(y) : getFIXED(); } catch (e) { list = []; }
+    return (list || []).map(function (f) { return f && f.name; }).filter(Boolean);
+  }
+
+  // modello completo: tutti i versamenti con l'esito (le spese registrate dei mesi vicini si leggono una volta sola)
+  function model() {
+    var cache = {}, fx = {};
+    return C.compute(voci(), pags(), {
+      fixedNamesFor: function (y) { return fx[y] || (fx[y] = fixedNames(y)); },
+      regsFor: function (ym) { return cache[ym] || (cache[ym] = L('expenses_' + ym, []) || []); }
+    });
+  }
+  function calc(yr, mo, arrivalDay) { try { return C.calcFrom(model(), yr, mo, arrivalDay); } catch (e) { return zero(); } }
+  function monthTotal(yr, mo) { try { return C.sumMonth(model(), yr, mo).total; } catch (e) { return 0; } }
+
+  // ── Rimanenza: riga «🏘️ Casa» nel dettaglio e nota sotto «Spese variabili» della Dashboard ──
+  function paint(c, fmt, viaMonth) {
+    try {
+      var f = fmt || V.eur;
+      var v = $('rim-var-casa'); if (v) v.textContent = f(c.month);
+      var note = $('rim-casa-note');
+      if (note) { var t = V.rimNote(c); note.hidden = !t; note.textContent = t; }
+      var sn = $('sum-var-note'); if (sn) sn.textContent = V.varNote(+viaMonth || 0, c.month);
+    } catch (e) { }
+  }
+
+  // ── Calendario settimanale ──
+  function weekMap(dates) {
+    var out = {};
+    try {
+      C.between(model(), localDateStr(dates[0]), localDateStr(dates[dates.length - 1])).forEach(function (t) { (out[t.ds] = out[t.ds] || []).push(t); });
+    } catch (e) { out = {}; }
+    return out;
+  }
+  function dayHtml(map, ds) { try { return V.dayBlock((map && map[ds]) || []); } catch (e) { return ''; } }
+  function modalHtml(ds) { try { return V.dayModal(C.onDay(model(), ds)); } catch (e) { return ''; } }
+  function dayCount(ds) { try { return C.onDay(model(), ds).length; } catch (e) { return 0; } }
+  function renderStrip() {
+    var box = $('casaWeekWarning'); if (!box) return;
+    try {
+      var dates = getWeekDates(typeof weekOffset !== 'undefined' ? weekOffset : 0);
+      box.innerHTML = V.weekStrip(C.between(model(), localDateStr(dates[0]), localDateStr(dates[6])));
+    } catch (e) { box.innerHTML = ''; }
+  }
+
+  // ── Scheda «Spese Casa» ──
+  var mc = null;
+  function beginRender() { try { mc = model(); } catch (e) { mc = []; } }
+  function endRender() { mc = null; }
+  function itemOf(id) {
+    var its = mc || model();
+    for (var i = 0; i < its.length; i++) if (its[i].id === String(id)) return its[i];
+    return null;
+  }
+  function rowChip(id) { try { return V.rowChip(itemOf(id)); } catch (e) { return ''; } }
+  function voceLine(v) {
+    var fn = '';
+    try {
+      if (!(v.noRim === true)) {
+        var y = parseInt(($('globalYear') || {}).value, 10) || new Date().getFullYear(), names = fixedNames(y);
+        for (var i = 0; i < names.length; i++) if (C.sameName(names[i], v.name)) { fn = names[i]; break; }
+      }
+    } catch (e) { fn = ''; }
+    return V.voceLine(v, fn);
+  }
+  function quickHtml() { try { return V.quick(voci().map(function (v) { return v.name; })); } catch (e) { return ''; } }
+  function quick(icon, name) {
+    var i = $('casaNewVoceIcon'), n = $('casaNewVoceName');
+    if (i) i.value = icon; if (n) { n.value = name; try { n.focus(); } catch (e) { } }
+  }
+  // spenta/riaccesa a mano: la voce non scala più dalla Rimanenza
+  function toggle(voceId) {
+    try {
+      var arr = JSON.parse(JSON.stringify(voci())), v = null;
+      arr.forEach(function (x) { if (String(x.id) === String(voceId)) v = x; });
+      if (!v) return;
+      if (v.noRim === true) delete v.noRim; else v.noRim = true;
+      saveCasaVoci(arr); bumpVersion();
+      if (typeof renderCasa === 'function') renderCasa();
+      changed();
+      showToast(v.noRim === true ? '⏸ «' + v.name + '» non scala più dalla Rimanenza' : '✅ «' + v.name + '» scala dalla Rimanenza');
+    } catch (e) { }
+  }
+
+  // versamento salvato/eliminato o voce cambiata: ricalcolo subito Rimanenza e calendario
+  function changed() {
+    try { if (typeof updateRimanenza === 'function') updateRimanenza(); } catch (e) { }
+    try { if ($('weekGrid') && typeof renderWeek === 'function') renderWeek(); } catch (e) { }
+  }
+
+  // frase da aggiungere all'avviso «Versamento registrato»: dove finisce
+  function note(id) {
+    try {
+      var t = itemOf(id);
+      if (!t) return '';
+      if (t.st === 'dup') return ' · già importato, non conta due volte';
+      if (t.st === 'fixed') return ' · c’è già nelle Spese Fisse, non conta due volte';
+      if (t.st === 'off') return ' · voce disattivata: non scala';
+      var p = C.ymd(t.ds), gy = parseInt(($('globalYear') || {}).value, 10), gm = parseInt(($('globalMonth') || {}).value, 10);
+      if (!p || !gy || !gm) return ' · scalato dalla Rimanenza';
+      if (p.y === gy && p.m === gm) return ' · scalato dalla Rimanenza';
+      var ad = 1; try { ad = +getSpeseMesePrecedente(gy, gm).arrivalDay || 1; } catch (e) { ad = 1; }
+      var py = gm === 1 ? gy - 1 : gy, pm = gm === 1 ? 12 : gm - 1;
+      if (p.y === py && p.m === pm && p.d >= ad) return ' · scalato dalla Rimanenza';
+      var nome = ''; try { nome = String(MESI[p.m - 1] || '').toLowerCase(); } catch (e) { nome = ''; }
+      return nome ? ' · scalato dalla Rimanenza di ' + nome : ' · scalato dalla Rimanenza del suo mese';
+    } catch (e) { return ''; }
+  }
+
+  C.model = model; C.calc = calc; C.monthTotal = monthTotal; C.paint = paint;
+  C.weekMap = weekMap; C.dayHtml = dayHtml; C.modalHtml = modalHtml; C.dayCount = dayCount; C.renderStrip = renderStrip;
+  C.beginRender = beginRender; C.endRender = endRender; C.rowChip = rowChip; C.voceLine = voceLine; C.quickHtml = quickHtml; C.quick = quick;
+  C.toggle = toggle; C.changed = changed; C.note = note;
+})(EWCASA);
+
+</script>
 <script id="vcat-js">
 /* ═══════════════════════════════════════════════════════════════
    EWVC — «Categorie» nella Carta Spese di Viaggio (GoBank → Vacanze)
@@ -36327,7 +36708,7 @@ var EWBUD = (function () {
   }
 
   function applyAdj(calc, adj) { return r2(calc + (adj && isFinite(+adj.delta) ? +adj.delta : 0)); }
-  function makeAdj(calc, typed, atIso) { return { delta: r2(typed - calc), value: r2(typed), at: atIso || '', fv: 318 }; }   // fv = versione della formula della rimanenza
+  function makeAdj(calc, typed, atIso) { return { delta: r2(typed - calc), value: r2(typed), at: atIso || '', fv: 332 }; }   // fv = versione della formula della rimanenza
 
   var core = {
     pad: pad, dstr: dstr, parseDs: parseDs, addDays: addDays, mondayOf: mondayOf, r2: r2, parseAmount: parseAmount,
@@ -36805,7 +37186,9 @@ var EWBUD = (function () {
       var allM = all.filter(function (e) { return e.pay !== 'bonifico' && e.cat !== 'rata'; });
       // le spese dei viaggi (Carta spese) scalano sempre dalla rimanenza: contano anche qui (senza quelle già importate dalla banca)
       var via = 0; try { via = (typeof EWVIA !== 'undefined' && EWVIA.monthTotal) ? (+EWVIA.monthTotal(yr, mo) || 0) : 0; } catch (x) { via = 0; }
-      out.month = { variable: r2(all.reduce(function (s, e) { return s + (+e.amount || 0); }, 0) + via), free: r2(allM.reduce(function (s, e) { return s + (+e.amount || 0); }, 0) + via), via: r2(via) };
+      // le Spese Casa del mese contano tra le spese del mese, ma non tra quelle libere
+      var casa = 0; try { casa = (typeof EWCASA !== 'undefined' && EWCASA.monthTotal) ? (+EWCASA.monthTotal(yr, mo) || 0) : 0; } catch (x) { casa = 0; }
+      out.month = { variable: r2(all.reduce(function (s, e) { return s + (+e.amount || 0); }, 0) + via + casa), free: r2(allM.reduce(function (s, e) { return s + (+e.amount || 0); }, 0) + via), via: r2(via), casa: r2(casa) };
       // prossime scadenze (spese fisse con giorno di scadenza + spese fisse personalizzate)
       var items = [], pag = L('pagamenti_' + yr + '_' + mo, {}) || {}, due = L('dueDays', {}) || {}, fixed = L('fixedItems', []) || [], cust = L('customFixed', []) || [];
       var last = new Date(yr, mo, 0).getDate();
@@ -36861,6 +37244,17 @@ var EWFIX = (function () {
     var key = 'rim_adj_' + yr + '_' + mo, adj = null;
     try { adj = load(key, null); } catch (e) { return false; }
     var out = ewAdjMigrate(adj, calcOld, calcNew, FV);
+    if (!out) return false;
+    try { save(key, out); bumpVersion(); fbPushToCloud(); } catch (e) { return false; }
+    return true;
+  }
+
+  /* v332 · Spese Casa dentro la rimanenza: le correzioni a mano già salvate (scarti rispetto al calcolo) seguono il cambio di formula, una volta sola per mese */
+  var FV2 = 332;
+  function migrateAdjCasa(yr, mo, calcOld, calcNew) {
+    var key = 'rim_adj_' + yr + '_' + mo, adj = null;
+    try { adj = load(key, null); } catch (e) { return false; }
+    var out = ewAdjMigrate(adj, calcOld, calcNew, FV2);
     if (!out) return false;
     try { save(key, out); bumpVersion(); fbPushToCloud(); } catch (e) { return false; }
     return true;
@@ -37057,7 +37451,7 @@ var EWFIX = (function () {
   }
   core.rateLink = rateLink; core.rateUnlink = rateUnlink; core.rateEdit = rateEdit; core.rateImport = rateImport; core.rateWarnText = rateWarnText; core.ratePlans = ratePlans;
 
-  core.FV = FV; core.migrateAdj = migrateAdj; core.esc = esc; core.eur = eur; core.openPop = openPop; core.closePop = closePop; core.guardAmount = guardAmount;
+  core.FV = FV; core.migrateAdj = migrateAdj; core.migrateAdjCasa = migrateAdjCasa; core.esc = esc; core.eur = eur; core.openPop = openPop; core.closePop = closePop; core.guardAmount = guardAmount;
   core.ccLibRows = ccLibRows; core.ccModel = ccModel; core.ccAnchorText = ccAnchorText; core.offerClosing = offerClosing; core.refreshCC = refreshCC; core.todayIso = todayIso; core.itDate = itDate;
   return core;
 })();
@@ -37449,9 +37843,7 @@ var EWPW = (function () {
   var PAY_IC = { bancomat: '💳', contanti: '💵', satispay: '📱', revolut: '💜', tickets: '🎫', bonifico: '🏦', carta: '💳', sella: '🏦', klarna: '🅺', scalapay: '🔷' };
   var SRC = { manuale: 'Inserita a mano', sella: 'Banca Sella', satispay: 'Satispay', revolut: 'Revolut', tickets: 'Ticket' };
   var NEWS = [
-    { v: 'v334', d: '29 nov 2026', t: 'Preventivo: tredicesima ed entrate extra', x: 'Nel Preventivo, sotto lo stipendio, puoi aggiungere le entrate extra del mese, ognuna con la sua causale: la tredicesima, un rimborso, un regalo… Il conto diventa stipendio + entrate − uscite. A dicembre c’è anche il tasto «＋ Tredicesima». Le entrate extra valgono solo per il loro mese: il mese dopo riparte senza. Le trovi anche nella stampa e nel PDF. Il tasto per le spese ora si chiama «＋ Aggiungi uscita».' },
-    { v: 'v333', d: '29 nov 2026', t: 'Preventivo: stampa o salva in PDF', x: 'Sotto il Preventivo (🧮 Piano › Simula) ci sono «🖨️ Stampa» e «📄 Scarica PDF»: preparano un foglio pulito con il mese, lo stipendio, le voci con la loro causale, il totale e quanto ti resta (o ti manca). Dalla finestra di stampa puoi anche scegliere «Salva come PDF». Su iPhone e iPad c’è un tasto solo, «📤 Stampa o salva PDF», che apre la condivisione: da lì lo stampi, lo salvi in File o lo mandi con Mail o WhatsApp. Il preventivo resta comunque salvato nell’app, mese per mese. Per preparare il PDF serve internet.' },
-    { v: 'v332', d: '25 nov 2026', t: 'Simula: il preventivo del mese', x: 'Nel 🧮 Piano, scheda «Simula», c’è ora il Preventivo: scrivi lo stipendio che pensi di prendere (può cambiare ogni mese), poi le voci del mese, ognuna con la sua causale e il suo importo. L’app le somma, le toglie dallo stipendio e ti dice subito quanto ti resta, o quanto ti manca, a fine mese. Ogni mese ha il suo preventivo: un mese nuovo riparte da quello prima, e se lo cambi il mese prima resta com’è. Per cominciare puoi aggiungere con un tocco il totale delle spese fisse della Dashboard. La simulazione giorno per giorno con le voci del Piano c’è ancora: la scegli in alto, accanto a «Preventivo». Il preventivo non cambia il Piano né la Rimanenza della Dashboard.' },
+    { v: 'v332', d: '30 nov 2026', t: 'Spese Casa nella Rimanenza', x: 'I versamenti di 🏘️ Spese Casa (condominio, riscaldamento, affitto, mutuo…) ora scalano la Rimanenza del mese in cui li hai fatti, e dal giorno dello stipendio in poi anche quella del mese dopo, come le altre spese. Nel calendario settimanale compaiono in giallo, in un riquadro a parte «fuori budget»: non entrano nei totali né nella barra del budget della settimana. Non vengono contati due volte se lo stesso pagamento è già stato importato dalla banca o se c’è già una spesa fissa con lo stesso nome (per esempio Affitto). In ogni voce puoi spegnere «Non scalare»; in «Nuova voce» trovi i suggerimenti Affitto e Mutuo. Se avevi corretto a mano la Rimanenza di un mese, il valore che vedi non si sposta.' },
     { v: 'v330', d: '21 nov 2026', t: 'Piano: simula il mese, giorno per giorno', x: 'Nel 🧮 Piano la prima scheda è «Simula»: metti lo stipendio e tutte le spese (fisse, rate, bollette, quelle future, cibo ed extra) con giorno del mese, categoria e metodo di pagamento, e vedi se arrivi a fine mese. Il grafico dice quanto ti resta ogni giorno e, se i soldi finiscono, quando. Il calendario è quello vero: 28 o 29 giorni a febbraio, 30 ad aprile, giugno, settembre e novembre, 31 negli altri. Ogni mese ha il suo verdetto (✓ ce la fai · ⚠ per poco · ✕ non ce la fai) e trovi la spesa divisa per categoria e per metodo di pagamento. Quello che provi resta una simulazione, anche se chiudi l’app, finché non premi «Conferma»: così diventa il tuo Piano. La Rimanenza reale della Dashboard non cambia né mentre simuli né dopo la conferma.' },
     { v: 'v329', d: '21 nov 2026', t: 'Spese Fisse unite al Piano', x: 'La pagina Spese Fisse non c’è più: al suo posto trovi 🧮 Piano, che mostra le stesse voci (spese fisse, rate, scadenze) mese per mese. I tuoi dati non sono stati cancellati né modificati e la Dashboard continua a fare i conti con quelli: quello che cambi nel Piano non cambia (ancora) la Rimanenza. Nell’Hub sono spariti anche il riquadro e la lista «Prossime scadenze», che dipendevano da quella pagina.' },
     { v: 'v328', d: '20 nov 2026', t: '«Aggiorna ora» che risponde', x: 'Il pulsante in Impostazioni → Aggiorna controlla davvero se online c’è una versione più nuova: se c’è, ti dice quale e aggiorna l’app; se sei già aggiornato te lo conferma, senza ricaricare niente (prima ricaricava e basta, in silenzio, anche quando non c’era nulla di nuovo). Senza connessione te lo dice e non tocca niente. Dopo l’aggiornamento trovi qui la conferma.' },
@@ -42624,10 +43016,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
          e solo «Conferma» la scrive nel Piano.
    v331: la bozza (solo su questo dispositivo) ha ora la chiave «ew_bk_piano_prova_v1:<email>»: nella v330 («ew_piano_prova_v1:<email>») finiva per sbaglio nel cloud e nei backup;
          la bozza vecchia si porta sulla chiave nuova da sola e la vecchia viene cancellata.
-   v332: in «Simula» c'è il PREVENTIVO (scelta predefinita; l'altra è «Giorno per giorno», la simulazione di prima): stipendio ipotetico del mese
-         meno le voci scritte a mano con la loro causale = quanto resta a fine mese. Dati a parte (chiave «preventivo_v1»): non usa e non cambia il Piano.
-   v333: il preventivo si stampa o si salva in PDF (foglio pulito; su iPhone/iPad dalla condivisione).
-   v334: nel preventivo anche le entrate extra (tredicesima, rimborsi…): stipendio + entrate − uscite. Non passano al mese dopo.
    Importi sempre in centesimi interi. Mesi come numero: anno*12 + (mese-1). */
 (function () {
   'use strict';
@@ -42726,9 +43114,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
   var TABS = ['simula', 'oggi', 'scaletta', 'mesi'];
   var S = { NOW: 0, LAST: 0, N: 0, committed: null, draft: null, selMi: 0, tab: 'simula', open: {}, showAll: false, chartIdx: 0, geo: null,
     raw: undefined, user: null, note: '', sh: null, lastFocus: null, lastType: 'fissa', seq: 0,
-    ld: {}, sday: 0, smi: null, sgeo: null,
-    smode: 'prev', smInit: false, pvRaw: undefined, pvData: null, pvUser: undefined, pvUndo: null, pvWarned: false,
-    pvPrinting: false, pvPre: false, pvShareF: null };
+    ld: {}, sday: 0, smi: null, sgeo: null };
 
   /* ───────── motore ───────── */
   function active(v, mi) {
@@ -43060,7 +43446,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
 
   function renderBanner() {
     var c = changes(), b = $('#pnBanner'), root = $('#pnRoot');
-    if (S.tab === 'simula' && S.smode !== 'giorno') c = [];          // v332: nel Preventivo il riquadro del Piano non si vede (la prova resta, la ritrovi nelle altre viste)
     root.classList.toggle('pn-try', c.length > 0);
     if (!c.length) { b.hidden = true; if (b.firstChild) b.innerHTML = ''; return; }
     var txt = c.slice(0, 3).map(function (x) {
@@ -43357,378 +43742,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     $('#pnSimRead').innerHTML = '<b>' + dayLab(s.mi, d) + '</b> · ' + (dd.bal < 0 ? 'sei sotto di <b class="neg">' + eur(-dd.bal) + '</b>' : 'ti restano <b>' + eur(dd.bal) + '</b>') + '<br><span class="pn-rd">' + (out.length ? 'Esce: ' + out.join(' · ') : 'Non esce nulla') + '</span>';
   }
 
-  /* ───────── v332 · Preventivo del mese (v334: con le entrate extra) ─────────
-     Il conto più semplice: lo stipendio che pensi di prendere (può cambiare ogni mese) + le entrate extra del mese (tredicesima,
-     rimborsi…) − le uscite che scrivi tu, ognuna con la sua causale = quanto ti resta (o ti manca) a fine mese.
-     Non usa le voci del Piano e non lo cambia; non tocca la Rimanenza della Dashboard.
-     Dati: chiave «preventivo_v1», per profilo, salvata con save() (va da sola in backup, ZIP, cloud e ripristino); importi in centesimi interi:
-       { v: 1, mesi: { 'AAAA-MM': { salary, voci: [{ id, nome, importo }], entrate: [{ id, nome, importo }] } } }   («voci» = uscite)
-     Un mese mai toccato mostra il preventivo del mese prima più vicino: stipendio e uscite sì, entrate extra no (di solito sono di quel
-     mese, come la tredicesima a dicembre). Il primo in assoluto parte dallo stipendio del Piano, senza voci.
-     Il mese diventa «suo» appena cambi qualcosa: da quel momento gli altri mesi non lo cambiano più.
-     La scelta «Preventivo / Giorno per giorno» resta solo su questo dispositivo (ew_bk_: fuori da cloud, backup e ZIP). */
-  var PV_KEY = 'preventivo_v1', PV_MAXV = 60, PV_KEEP = 36, SMKEY = 'ew_bk_piano_smode';
-  function pvMk(mi) { var m = mOf(mi) + 1; return yOf(mi) + '-' + (m < 10 ? '0' : '') + m; }
-  function pvMi(k) { var r = /^(\d{4})-(\d{2})$/.exec(String(k)); return (r && +r[2] >= 1 && +r[2] <= 12) ? mk(+r[1], +r[2]) : null; }
-  function pvName(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 40); }
-  function pvNormL(arr) {
-    var seen = {}, out = [];
-    (Array.isArray(arr) ? arr : []).forEach(function (v) {
-      if (!v || typeof v !== 'object' || out.length >= PV_MAXV) return;
-      var id = String(v.id == null ? '' : v.id).slice(0, 48); if (!/^[A-Za-z0-9_-]+$/.test(id) || seen[id]) return;
-      var c = ival(v.importo); if (c === null || c < 0 || c > MAXC) c = 0;
-      seen[id] = 1; out.push({ id: id, nome: pvName(v.nome), importo: c });
-    });
-    return out;
-  }
-  function pvNormM(o) {
-    if (!o || typeof o !== 'object') return null;
-    var sal = ival(o.salary); if (sal === null || sal < 0 || sal > MAXC) sal = 0;
-    return { salary: sal, voci: pvNormL(o.voci), entrate: pvNormL(o.entrate) };
-  }
-  function pvStoreKey() { try { return getKey(PV_KEY); } catch (e) { return 'tc_' + PV_KEY; } }
-  function pvRead() {
-    var raw = null, u = curUser(), o = null, mesi = {}, k, m;
-    try { raw = localStorage.getItem(pvStoreKey()); } catch (e) { raw = null; }
-    if (u !== S.pvUser) { S.pvUser = u; S.pvUndo = null; S.pvData = null; S.pvWarned = false; }
-    if (S.pvData && raw === S.pvRaw) return S.pvData;
-    try { o = raw ? JSON.parse(raw) : null; } catch (e) { o = null; }
-    if (o && o.v === 1 && o.mesi && typeof o.mesi === 'object') for (k in o.mesi) { if (pvMi(k) != null) { m = pvNormM(o.mesi[k]); if (m) mesi[k] = m; } }
-    S.pvRaw = raw; S.pvData = { mesi: mesi };
-    return S.pvData;
-  }
-  function pvFlush() { if (!pvBump.h) return; clearTimeout(pvBump.h); pvBump.h = 0; try { bumpVersion(); } catch (e) { } try { fbPushToCloud(); } catch (e) { } }
-  function pvBump() { clearTimeout(pvBump.h); pvBump.h = setTimeout(pvFlush, 900); }
-  function pvWrite(mesi) {
-    var min = S.NOW - PV_KEEP, out = {}, k, q, ok = false;
-    for (k in mesi) { q = pvMi(k); if (q != null && q >= min) out[k] = mesi[k]; }
-    try { ok = save(PV_KEY, { v: 1, mesi: out, savedAt: new Date().toISOString() }) !== false; } catch (e) { ok = false; }
-    S.pvData = { mesi: out };
-    if (ok) { try { S.pvRaw = localStorage.getItem(pvStoreKey()); } catch (e) { } pvBump(); }
-    else if (!S.pvWarned) { S.pvWarned = true; toast('Non sono riuscito a salvare il preventivo (memoria piena): per ora resta solo qui.'); }
-    return ok;
-  }
-  /* il preventivo che si vede in un mese: il suo, se c'è; se no quello del mese prima più vicino (senza le sue entrate extra);
-     se no uno nuovo con lo stipendio del Piano */
-  function pvGet(mi) {
-    var D = pvRead(), k = pvMk(mi), x, q, best = null, bq = null;
-    if (D.mesi[k]) return { mi: mi, own: true, from: null, fromEnt: false, salary: D.mesi[k].salary, voci: D.mesi[k].voci, entrate: D.mesi[k].entrate };
-    for (x in D.mesi) { q = pvMi(x); if (q != null && q < mi && (bq === null || q > bq)) { bq = q; best = x; } }
-    if (best) return { mi: mi, own: false, from: bq, fromEnt: D.mesi[best].entrate.length > 0, salary: D.mesi[best].salary, voci: D.mesi[best].voci, entrate: [] };
-    return { mi: mi, own: false, from: null, fromEnt: false, salary: (S.committed && S.committed.salary) || 0, voci: [], entrate: [] };
-  }
-  function pvList(p, k) { return k === 'entrate' ? p.entrate : p.voci; }
-  function pvFind(p, id, k) { var L = pvList(p, k); for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
-  /* ogni modifica passa da qui: il mese diventa «suo» (una copia di quello che si vede), si cambia e si salva */
-  function pvEdit(mi, fn) {
-    var D = pvRead(), cur = pvGet(mi), m = { salary: cur.salary, voci: clone(cur.voci), entrate: clone(cur.entrate) }, all = {}, k;
-    fn(m);
-    for (k in D.mesi) all[k] = D.mesi[k];
-    all[pvMk(mi)] = pvNormM(m);
-    return pvWrite(all);
-  }
-  function pvCalc(p) {
-    var tot = 0, ent = 0; p.voci.forEach(function (v) { tot += v.importo; }); p.entrate.forEach(function (v) { ent += v.importo; });
-    var inc = p.salary + ent, margin = inc - tot, st = !(inc > 0) ? 'nosal' : (margin < 0 ? 'no' : (margin < tightLim(inc) ? 'tight' : 'ok'));
-    return { tot: tot, ent: ent, inc: inc, margin: margin, st: st, n: p.voci.length };
-  }
-  function pvWhen(mi) { var d = mi - S.NOW; return d === 0 ? 'mese in corso' : (d === 1 ? 'il mese prossimo' : (d > 1 ? 'fra ' + d + ' mesi' : 'mese passato')); }
-  /* il totale «🏠 Spese Fisse» della Dashboard per l'anno di quel mese (stessa funzione della Dashboard): solo per il tasto «＋ Spese fisse» */
-  function dashFixed(mi) { try { if (typeof getTotalFixedForYear === 'function') { var x = +getTotalFixedForYear(yOf(mi)); if (isFinite(x) && x > 0 && x * 100 <= MAXC) return Math.round(x * 100); } } catch (e) { } return 0; }
-
-  function pvRow(v, i, k) {
-    var e = k === 'entrate', lb = v.nome || ((e ? 'entrata ' : 'voce ') + (i + 1));
-    return '<div class="pn-pvrow' + (e ? ' ent' : '') + '">' +
-      '<input class="pn-pvname" data-pv="' + (e ? 'enome' : 'nome') + '" data-id="' + esc(v.id) + '" type="text" maxlength="40" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" placeholder="Causale" value="' + esc(v.nome) + '" aria-label="Causale ' + (e ? 'dell’entrata ' : 'della voce ') + (i + 1) + '">' +
-      '<input class="pn-vamt" data-pv="' + (e ? 'eimp' : 'imp') + '" data-id="' + esc(v.id) + '" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0,00" value="' + (v.importo ? fmtIn(v.importo) : '') + '" aria-label="Importo di ' + esc(lb) + ' in euro">' +
-      '<button type="button" class="pn-pvx" data-pn="pv-del" data-k="' + (e ? 'entrate' : 'voci') + '" data-id="' + esc(v.id) + '" aria-label="Togli ' + esc(lb) + '">✕</button></div>';
-  }
-  function renderPv() {
-    var box = $('#pnPvList'); if (!box) return;
-    var mi = S.selMi, p = pvGet(mi), c = pvCalc(p), vd = VERD[c.st], vst = c.st, m = MESI[mOf(mi)], h = '', i, fx;
-    if (c.st !== 'nosal' && !p.voci.length) { vd = ['ⓘ', 'Aggiungi le uscite']; vst = 'empty'; }     // senza uscite non si dice ancora «ce la fai»
-    var lab0 = $('#pnPvLab'), lh = esc(cap(lab(mi))) + '<small>' + pvWhen(mi) + '</small>'; if (lab0.innerHTML !== lh) lab0.innerHTML = lh;     // annuncia il mese solo quando cambia
-    $('#pnPvPrev').disabled = mi <= S.NOW; $('#pnPvNext').disabled = mi >= S.LAST;
-    var pill = $('#pnPvVerd'), ph = '<i aria-hidden="true">' + vd[0] + '</i> ' + vd[1]; pill.className = 'pn-vd ' + vst; if (pill.innerHTML !== ph) pill.innerHTML = ph;
-    var kk = $('#pnPvK'), nn = $('#pnPvN');
-    if (c.st === 'nosal') { kk.textContent = 'Scrivi nel preventivo lo stipendio che pensi di prendere'; nn.textContent = '—'; nn.classList.remove('neg'); }
-    else if (c.st === 'no') { kk.textContent = 'A fine ' + m + ' ti mancano'; nn.textContent = eur(-c.margin); nn.classList.add('neg'); }
-    else { kk.textContent = 'A fine ' + m + ' ti restano'; nn.textContent = eur(c.margin); nn.classList.remove('neg'); }
-    var sp = [];
-    if (p.salary > 0) sp.push('Stipendio <b>' + eur(p.salary) + '</b>');
-    if (c.ent > 0) sp.push((sp.length ? '+ entrate' : 'Entrate') + ' <b>' + eur(c.ent) + '</b>');
-    sp.push((sp.length ? '− uscite' : 'Uscite') + ' <b>' + eur(c.tot) + '</b>');
-    $('#pnPvS').innerHTML = sp.join(' ');
-    var fr = $('#pnPvFrom'), ft = '';
-    if (!p.own && p.from != null) ft = 'Riparte dal preventivo di <b>' + esc(MESI[mOf(p.from)] + (yOf(p.from) !== yOf(mi) ? ' ' + yOf(p.from) : '')) + '</b>' + (p.fromEnt ? ', senza le entrate extra' : '') + ': se cambi qualcosa qui, quel mese resta com’è.';
-    else if (!p.own && p.salary > 0) ft = 'Lo stipendio viene dal Piano: cambialo se questo mese prendi una cifra diversa.';
-    if (fr.innerHTML !== ft) fr.innerHTML = ft;
-    fr.hidden = !ft;
-    $('#pnPvT').textContent = 'Preventivo di ' + m;
-
-    h += '<div class="pn-pvsal"><label for="pnPvSal"><span class="pn-vsal">💶 Stipendio del mese</span><span class="pn-vsub">quello che pensi di prendere</span></label>' +
-      '<input id="pnPvSal" class="pn-vamt" data-pv="sal" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0,00" value="' + (p.salary ? fmtIn(p.salary) : '') + '"></div>';
-    // v334: entrate extra (tredicesima, rimborsi…)
-    h += '<div class="pn-pvsec-e">';
-    if (p.entrate.length) {
-      h += '<div class="pn-pvhd" aria-hidden="true"><span>Entrate extra</span><span>Importo €</span><span></span></div>';
-      for (i = 0; i < p.entrate.length; i++) h += pvRow(p.entrate[i], i, 'entrate');
-    }
-    h += '<div class="pn-pvadd">' + (!p.entrate.length && mOf(mi) === 11 ? '<button type="button" class="pn-btn small" data-pn="pv-echip" data-name="Tredicesima">＋ Tredicesima</button>' : '') +
-      '<button type="button" class="pn-btn ghost small" data-pn="pv-eadd"' + (p.entrate.length >= PV_MAXV ? ' disabled' : '') + '>＋ Aggiungi entrata</button></div></div>';
-    // uscite
-    if (p.voci.length) {
-      h += '<div class="pn-pvhd" aria-hidden="true"><span>Uscite</span><span>Importo €</span><span></span></div>';
-      for (i = 0; i < p.voci.length; i++) h += pvRow(p.voci[i], i, 'voci');
-    } else {
-      fx = dashFixed(mi);
-      h += '<p class="pn-empty">Aggiungi le uscite del mese, ognuna con la sua causale. Per cominciare puoi toccare:</p><div class="pn-pvchips">' +
-        '<button type="button" class="pn-btn small" data-pn="pv-chip" data-name="Spese fisse"' + (fx ? ' data-imp="' + fx + '">＋ Spese fisse ' + eur(fx) : '>＋ Spese fisse') + '</button>' +
-        '<button type="button" class="pn-btn small" data-pn="pv-chip" data-name="Spesa">＋ Spesa</button>' +
-        '<button type="button" class="pn-btn small" data-pn="pv-chip" data-name="Extra">＋ Extra</button></div>' +
-        (fx ? '<p class="pn-hint">Spese fisse: lo stesso totale che vedi nella Dashboard.</p>' : '');
-    }
-    h += '<div class="pn-pvadd"><button type="button" class="pn-btn ghost small" data-pn="pv-add"' + (p.voci.length >= PV_MAXV ? ' disabled' : '') + '>＋ Aggiungi uscita</button></div>';
-    if (c.ent > 0) h += '<div class="pn-pvtot"><span>Stipendio + entrate</span><b>' + eur(c.inc) + '</b></div>';
-    h += '<div class="pn-pvtot' + (c.ent > 0 ? ' pn-pvtot-u' : '') + '"><span>Totale uscite</span><b>' + eur(c.tot) + '</b></div>';
-    if (c.st !== 'nosal') h += '<div class="pn-rim"><span>' + (c.margin < 0 ? 'A fine mese ti mancano' : 'A fine mese ti restano') + '</span><b class="' + (c.margin < 0 ? 'neg' : 'pos') + '">' + eur(Math.abs(c.margin)) + '</b></div>';
-    if (pvVoci(p).length || pvEnt(p).length) {                                                // v333: stampa / PDF
-      var ios = isIOSDev();
-      h += '<div class="pn-pvout">' + (ios ? '<button type="button" class="pn-btn small" data-pn="pv-share">📤 Stampa o salva PDF</button>'
-        : '<button type="button" class="pn-btn small" data-pn="pv-print">🖨️ Stampa</button><button type="button" class="pn-btn small" data-pn="pv-pdf">📄 Scarica PDF</button>') + '</div>';
-      // su iPhone/iPad il PDF va condiviso dentro il tocco: la libreria si prepara un attimo prima
-      if (ios && !S.pvPre && S.tab === 'simula' && S.smode !== 'giorno' && !(window.jspdf && window.jspdf.jsPDF) && navigator.onLine !== false) {
-        S.pvPre = true; setTimeout(function () { pvLoadPdf().catch(function () { S.pvPre = false; }); }, 1500);
-      }
-    }
-    morph(box, h);
-  }
-  function pvFocus(id, what) {
-    var f = document.querySelector('#pnPvList [data-pv="' + what + '"][data-id="' + id + '"]');
-    if (f) { try { f.focus(); if (f.select) f.select(); } catch (e) { } }
-  }
-  function pvAdd(name, impC, k) {
-    k = k === 'entrate' ? 'entrate' : 'voci';
-    var e = k === 'entrate', mi = S.selMi, p = pvGet(mi), id = (e ? 'e' : 'p') + newId().slice(1), c = +impC > 0 && +impC <= MAXC ? Math.round(+impC) : 0;
-    if (pvList(p, k).length >= PV_MAXV) { toast('In un mese ci stanno al massimo ' + PV_MAXV + (e ? ' entrate.' : ' voci.')); return; }
-    pvEdit(mi, function (m) { m[k].push({ id: id, nome: pvName(name), importo: c }); });
-    renderPv();
-    if (!name) pvFocus(id, e ? 'enome' : 'nome'); else if (!c) pvFocus(id, e ? 'eimp' : 'imp');      // subito, nel tocco: così su iPhone si apre la tastiera
-  }
-  function pvDel(id, k) {
-    k = k === 'entrate' ? 'entrate' : 'voci';
-    var mi = S.selMi, p = pvGet(mi), v = pvFind(p, id, k); if (!v) return;
-    var idx = pvList(p, k).indexOf(v), copy = clone(v);
-    pvEdit(mi, function (m) { m[k] = m[k].filter(function (x) { return x.id !== id; }); });
-    S.pvUndo = { mi: mi, idx: idx, v: copy, k: k };
-    renderPv();
-    var t = $('#pnToast'); if (!t) return;
-    t.innerHTML = esc((copy.nome ? '«' + copy.nome + '» tolta' : (k === 'entrate' ? 'Entrata tolta' : 'Voce tolta')) + ' dal preventivo.') + '<button type="button" class="pn-tbtn" data-pn="pv-undo">Rimetti</button>';
-    t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; S.pvUndo = null; }, 6000);
-  }
-  function pvUndo() {
-    var u = S.pvUndo, t = $('#pnToast'); S.pvUndo = null; if (t) { clearTimeout(toast.h); t.hidden = true; }
-    if (!u) return;
-    pvEdit(u.mi, function (m) { var L = m[u.k === 'entrate' ? 'entrate' : 'voci']; if (!pvFind(m, u.v.id, u.k) && L.length < PV_MAXV) L.splice(Math.min(u.idx, L.length), 0, u.v); });
-    if (S.selMi !== u.mi && u.mi >= S.NOW && u.mi <= S.LAST) { S.selMi = u.mi; render(); } else renderPv();
-  }
-  /* scrittura nei campi: i conti si aggiornano mentre scrivi; quando esci dal campo l'importo si rimette in ordine («932,5» → «932,50») */
-  function pvInput(t, fin) {
-    var kind = t.getAttribute('data-pv'), id = t.getAttribute('data-id'), mi = S.selMi, p = pvGet(mi),
-      k = (kind === 'enome' || kind === 'eimp') ? 'entrate' : 'voci', v = id ? pvFind(p, id, k) : null, c, cur;
-    if (kind === 'nome' || kind === 'enome') {
-      if (!v) return;
-      if (pvName(t.value) !== v.nome) pvEdit(mi, function (m) { var x = pvFind(m, id, k); if (x) x.nome = pvName(t.value); });
-      if (fin && t.value !== pvName(t.value)) t.value = pvName(t.value);
-    } else if (kind === 'sal' || kind === 'imp' || kind === 'eimp') {
-      if (kind !== 'sal' && !v) return;
-      cur = kind === 'sal' ? p.salary : v.importo;
-      c = String(t.value).trim() === '' ? 0 : parseEur(t.value);
-      if (isNaN(c) || c < 0 || c > MAXC) { if (fin) t.value = cur ? fmtIn(cur) : ''; return; }       // mentre scrivi «12,» non cambia niente; uscendo torna l'ultimo valore buono
-      if (c !== cur) pvEdit(mi, function (m) { if (kind === 'sal') m.salary = c; else { var x = pvFind(m, id, k); if (x) x.importo = c; } });
-      if (fin) t.value = c ? fmtIn(c) : '';
-    } else return;
-    renderPv();
-  }
-  function smodeRead() { try { return localStorage.getItem(SMKEY) === 'giorno' ? 'giorno' : 'prev'; } catch (e) { return 'prev'; } }
-  function applySMode() {
-    var pv = S.smode !== 'giorno', a = $('#pnPv'), cap0 = $('#pnSModeCap'), l = document.querySelector('#pnV-simula > .pn-sim-l'), r = document.querySelector('#pnV-simula > .pn-sim-r');
-    if (a) a.hidden = !pv; if (l) l.hidden = pv; if (r) r.hidden = pv; if (cap0) cap0.hidden = pv;
-    var rw = $('#pnRereadW'); if (rw) rw.hidden = pv && S.tab === 'simula';               // «Cerca rate e voci nuove» riguarda il Piano
-    [].forEach.call(document.querySelectorAll('#pnSMode [data-m]'), function (b) { var on = b.getAttribute('data-m') === S.smode; if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on)); });
-  }
-  function setSMode(m) {
-    S.smode = m === 'giorno' ? 'giorno' : 'prev';
-    try { localStorage.setItem(SMKEY, S.smode); } catch (e) { }
-    applySMode(); renderBanner();
-    if (S.smode === 'giorno') drawSim();
-  }
-
-  /* ───────── v333 · Stampa o salva il preventivo ─────────
-     Computer (e Android): «🖨️ Stampa» apre la finestra di stampa del sistema con un foglio pulito (si stampa solo quello; da lì si può
-     anche «Salvare come PDF»); «📄 Scarica PDF» scarica il file. iPhone/iPad: un tasto solo, «📤 Stampa o salva PDF», che apre la
-     condivisione (Stampa, Salva su File, Mail, WhatsApp…), perché dentro l'Hub la finestra di stampa di iPhone non è affidabile.
-     Il foglio usa il «print frame» già previsto dallo stile di stampa dell'app (#tc-print-frame + body.tc-printing: si stampa solo lui).
-     Il PDF lo fa jsPDF 2.5.1 (lo stesso di «Stampa / Esporta» dell'app), preso da internet solo quando serve; su iPhone/iPad si prepara
-     un attimo prima, così la condivisione parte dal tocco. Nel PDF restano lettere accentate, € e virgolette; le emoji no (il carattere
-     standard dei PDF non le ha). Le voci vuote (senza causale e a zero) non si stampano. */
-  var JSPDF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-  function isIOSDev() { try { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch (e) { return false; } }
-  function pvVoci(p) { return p.voci.filter(function (x) { return x.nome || x.importo; }); }
-  function pvEnt(p) { return p.entrate.filter(function (x) { return x.nome || x.importo; }); }
-  function pvLoadPdf() {
-    if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
-    if (pvLoadPdf.p) return pvLoadPdf.p;
-    var p = new Promise(function (res, rej) {
-      var sc = document.createElement('script'), t = setTimeout(function () { rej(new Error('tempo scaduto')); }, 20000);
-      sc.src = JSPDF_URL; sc.async = true;
-      sc.onload = function () { clearTimeout(t); if (window.jspdf && window.jspdf.jsPDF) res(window.jspdf.jsPDF); else rej(new Error('jsPDF')); };
-      sc.onerror = function () { clearTimeout(t); rej(new Error('rete')); };
-      document.head.appendChild(sc);
-    });
-    pvLoadPdf.p = p;
-    p.catch(function () { if (pvLoadPdf.p === p) pvLoadPdf.p = null; });      // al prossimo tocco si riprova
-    return p;
-  }
-  /* tutto quello che va sul foglio, uguale per stampa e PDF */
-  function pvDocData(mi) {
-    var p = pvGet(mi), c = pvCalc(p), m = MESI[mOf(mi)], now = new Date(), who = '', res = null, v = VERD[c.st];
-    try { who = (typeof currentUser !== 'undefined' && currentUser && currentUser.name) ? String(currentUser.name).slice(0, 60) : ''; } catch (e) { who = ''; }
-    if (c.st !== 'nosal') res = c.margin < 0 ? { cls: 'neg', lab: 'A fine ' + m + ' ti mancano', val: eur(-c.margin) } : { cls: 'pos', lab: 'A fine ' + m + ' ti restano', val: eur(c.margin) };
-    function rows(L, empty) { return L.map(function (x) { return { nome: x.nome || empty, importo: x.importo }; }); }
-    return { title: 'Preventivo di ' + lab(mi), file: 'Preventivo_' + m + '_' + yOf(mi) + '.pdf', who: who,
-      date: now.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }),
-      time: now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
-      salary: p.salary, tot: c.tot, ent: c.ent, inc: c.inc, res: res, st: c.st, verd: v ? v[1] : '', sym: v ? v[0] : '', vcls: { ok: 'pos', tight: 'warn', no: 'neg' }[c.st] || '',
-      entrate: rows(pvEnt(p), 'Entrata senza causale'), voci: rows(pvVoci(p), 'Senza causale') };
-  }
-  function pvPrintHtml(d) {
-    var rows = '', rowsE = '';
-    d.entrate.forEach(function (v) { rowsE += '<tr><td>' + esc(v.nome) + '</td><td class="n">' + eur(v.importo) + '</td></tr>'; });
-    d.voci.forEach(function (v) { rows += '<tr><td>' + esc(v.nome) + '</td><td class="n">' + eur(v.importo) + '</td></tr>'; });
-    return '<div class="pvp-h"><div><h1>' + esc(d.title) + '</h1>' + (d.who ? '<small>' + esc(d.who) + '</small>' : '') + '</div>' +
-      '<small class="pvp-hr">TRAD.CLAB<br>' + esc(d.date) + '</small></div>' +
-      '<table class="pvp-s"><tbody><tr><td>Stipendio del mese</td><td class="n">' + eur(d.salary) + '</td></tr></tbody></table>' +
-      (d.entrate.length ? '<table class="pvp-t pvp-te"><thead><tr><th>Entrate extra</th><th class="n">Importo</th></tr></thead><tbody>' + rowsE +
-        '<tr class="pvp-tot"><td>Stipendio + entrate</td><td class="n">' + eur(d.inc) + '</td></tr></tbody></table>' : '') +
-      '<table class="pvp-t"><thead><tr><th>Uscite</th><th class="n">Importo</th></tr></thead><tbody>' + rows +
-      '<tr class="pvp-tot"><td>Totale uscite</td><td class="n">' + eur(d.tot) + '</td></tr>' +
-      (d.res ? '<tr class="pvp-res ' + d.res.cls + '"><td>' + esc(d.res.lab) + '</td><td class="n">' + d.res.val + '</td></tr>' : '') + '</tbody></table>' +
-      (d.verd ? '<p class="pvp-v"><b class="' + d.vcls + '">' + esc(d.sym + ' ' + d.verd) + '</b></p>' : '') +
-      '<p class="pvp-f">Generato il ' + esc(d.date) + ' alle ' + esc(d.time) + '. È una previsione: non cambia i conti della Dashboard.</p>';
-  }
-  function pvPrintClean() {
-    S.pvPrinting = false;
-    var fr = document.getElementById('tc-print-frame');
-    if (fr && fr.classList.contains('pvp')) { if (fr.parentNode) fr.parentNode.removeChild(fr); document.body.classList.remove('tc-printing'); }
-    document.documentElement.classList.remove('pv-printing');
-  }
-  function pvPrint() {
-    var d = pvDocData(S.selMi), fr = document.getElementById('tc-print-frame');
-    if (fr && fr.parentNode) fr.parentNode.removeChild(fr);
-    fr = document.createElement('div'); fr.id = 'tc-print-frame'; fr.className = 'pvp'; fr.setAttribute('aria-hidden', 'true');
-    fr.innerHTML = pvPrintHtml(d);
-    document.body.appendChild(fr); document.body.classList.add('tc-printing'); document.documentElement.classList.add('pv-printing');
-    S.pvPrinting = true;
-    try { window.print(); } catch (e) { pvPrintClean(); toast('La finestra di stampa non si è aperta.'); }
-  }
-  /* PDF: testo vero (si può cercare e copiare), A4, più pagine se le voci sono tante.
-     Il carattere standard dei PDF ha solo l'alfabeto latino (con accenti, €, virgolette…): il resto (emoji) si toglie. */
-  var PDF_RX = /[^\u0020-\u007e\u00a0-\u00ff\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178]/g;
-  function pdfT(s) { return String(s == null ? '' : s).replace(/\u2212/g, '-').replace(PDF_RX, '').replace(/\s+/g, ' ').trim(); }
-  function pvPdf(J, d) {
-    var doc = new J({ unit: 'mm', format: 'a4' }), W = 210, H = 297, L = 20, R = W - 20, y,
-      INK = [17, 17, 17], MUTE = [128, 128, 128], GOLD = [201, 168, 76], HAIR = [228, 228, 228], MID = [185, 185, 185],
-      COL = { pos: [26, 133, 74], neg: [192, 57, 43], warn: [168, 107, 0] };
-    function ink(c) { doc.setTextColor(c[0], c[1], c[2]); }
-    function f(w, sz) { doc.setFont('helvetica', w); doc.setFontSize(sz); }
-    function rule(yy, c, lw) { doc.setDrawColor(c[0], c[1], c[2]); doc.setLineWidth(lw); doc.line(L, yy, R, yy); }
-    function fit(t, w) { t = pdfT(t) || 'Senza causale'; if (doc.getTextWidth(t) <= w) return t; while (t.length > 1 && doc.getTextWidth(t + '…') > w) t = t.slice(0, -1); return t + '…'; }
-    function thead(yy, lab0) { f('bold', 7.5); ink(MUTE); doc.text(lab0, L, yy); doc.text('IMPORTO', R, yy, { align: 'right' }); rule(yy + 2.2, GOLD, 0.5); return yy + 9; }
-    function list(L0, lab0) {                                           // le righe, con l'intestazione ripetuta se si va a pagina nuova
-      y = thead(y, lab0);
-      L0.forEach(function (v) {
-        if (y > H - 34) { doc.addPage(); y = thead(26, lab0); }
-        f('normal', 11); ink(INK); doc.text(fit(v.nome, R - L - 42), L, y); doc.text(pdfT(eur(v.importo)), R, y, { align: 'right' });
-        rule(y + 3, HAIR, 0.25); y += 8.5;
-      });
-      if (y > H - 52) { doc.addPage(); y = 34; }
-      rule(y - 5.5, MID, 0.45); y += 2.5;
-    }
-    doc.setProperties({ title: pdfT(d.title), subject: 'Preventivo del mese', creator: 'TRAD.CLAB' });
-    f('bold', 19); ink(INK); doc.text(fit(d.title, R - L - 50), L, 26);
-    f('normal', 9); ink(MUTE); doc.text('TRAD.CLAB', R, 21, { align: 'right' }); doc.text(pdfT(d.date), R, 26, { align: 'right' });
-    if (pdfT(d.who)) doc.text(fit(d.who, R - L - 50), L, 32);
-    rule(35.5, GOLD, 0.8);
-    y = 47;
-    f('bold', 12.5); ink(INK); doc.text('Stipendio del mese', L, y); doc.text(pdfT(eur(d.salary)), R, y, { align: 'right' });
-    y += 12;
-    if (d.entrate.length) {
-      list(d.entrate, 'ENTRATE EXTRA');
-      f('bold', 12); ink(INK); doc.text('Stipendio + entrate', L, y); doc.text(pdfT(eur(d.inc)), R, y, { align: 'right' });
-      y += 14;
-    }
-    list(d.voci, 'USCITE');
-    f('bold', 12); ink(INK); doc.text('Totale uscite', L, y); doc.text(pdfT(eur(d.tot)), R, y, { align: 'right' });
-    if (d.res) { y += 9; f('bold', 14); ink(COL[d.res.cls]); doc.text(pdfT(d.res.lab), L, y); doc.text(pdfT(d.res.val), R, y, { align: 'right' }); }
-    if (d.verd) { y += 10; f('bold', 10.5); ink(COL[d.vcls] || MUTE); doc.text(pdfT(d.verd), L, y); }
-    var n = doc.internal.getNumberOfPages();
-    for (var i = 1; i <= n; i++) {
-      doc.setPage(i); f('normal', 8); ink(MUTE); rule(H - 17, HAIR, 0.3);
-      doc.text(pdfT('Generato il ' + d.date + ' alle ' + d.time + '. È una previsione: non cambia i conti della Dashboard.'), L, H - 12);
-      if (n > 1) doc.text('Pagina ' + i + ' di ' + n, R, H - 12, { align: 'right' });
-    }
-    return doc;
-  }
-  function toastBtn(m, lbl, act) {
-    var t = $('#pnToast'); if (!t) return;
-    t.innerHTML = esc(m) + '<button type="button" class="pn-tbtn" data-pn="' + act + '">' + esc(lbl) + '</button>';
-    t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; }, 8000);
-  }
-  function pvPdfSave(doc, d) {
-    try { doc.save(d.file); toast('📄 PDF pronto: ' + d.file); } catch (e) { toast('Non sono riuscito a salvare il PDF.'); }
-  }
-  function pvPdfDownload() {
-    var d = pvDocData(S.selMi);
-    if (!(window.jspdf && window.jspdf.jsPDF)) toast('Preparo il PDF…');
-    pvLoadPdf().then(function (J) {
-      var doc; try { doc = pvPdf(J, d); } catch (e) { toast('Non sono riuscito a preparare il PDF.'); return; }
-      pvPdfSave(doc, d);
-    }, function () { toast('Per preparare il PDF serve internet. Intanto puoi usare «🖨️ Stampa» e scegliere «Salva come PDF».'); });
-  }
-  function pvShare() {
-    var d = pvDocData(S.selMi), J = window.jspdf && window.jspdf.jsPDF;
-    if (J) { pvShareDoc(J, d); return; }                                                    // pronto: la condivisione parte nel tocco
-    toast('Preparo il PDF…');
-    pvLoadPdf().then(function (J2) { pvShareDoc(J2, d); }, function () { S.pvPre = false; toast('Per preparare il PDF serve internet: riprova quando sei collegato.'); });
-  }
-  function pvShareDoc(J, d) {
-    var doc, file = null;
-    try { doc = pvPdf(J, d); } catch (e) { toast('Non sono riuscito a preparare il PDF.'); return; }
-    try { file = new File([doc.output('blob')], d.file, { type: 'application/pdf' }); } catch (e) { file = null; }
-    S.pvShareF = { file: file, doc: doc, d: d, again: false };
-    pvShareGo();
-  }
-  function pvShareGo() {
-    var x = S.pvShareF, can = false; if (!x) return;
-    try { can = !!(x.file && navigator.share && navigator.canShare && navigator.canShare({ files: [x.file] })); } catch (e) { can = false; }
-    if (!can) { S.pvShareF = null; pvPdfSave(x.doc, x.d); return; }                            // niente condivisione: si scarica
-    navigator.share({ files: [x.file], title: pdfT(x.d.title) }).then(function () { S.pvShareF = null; }, function (err) {
-      var nm = err && err.name;
-      if (nm === 'AbortError') { S.pvShareF = null; return; }                                 // chiusa da te: va bene così
-      if (nm === 'NotAllowedError' && !x.again) { x.again = true; toastBtn('Il PDF è pronto.', 'Apri', 'pv-share2'); return; }   // il PDF è arrivato dopo il tocco: ne serve uno nuovo
-      S.pvShareF = null; pvPdfSave(x.doc, x.d);
-    });
-  }
-
-  function render() { hz(); renderBanner(); renderOggi(); renderSim(); renderPv(); applySMode(); renderScaletta(); renderMesi(); saveDraft(); }
+  function render() { hz(); renderBanner(); renderOggi(); renderSim(); renderScaletta(); renderMesi(); saveDraft(); }
   function setTab(t) {
     if (TABS.indexOf(t) < 0) t = 'simula';
     S.tab = t;
     TABS.forEach(function (k) { var on = k === t; $('#pnV-' + k).hidden = !on; var b = $('#pnT-' + k); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
     if (t === 'scaletta') drawChart();
     if (t === 'simula') drawSim();
-    applySMode();                                                     // v332
     if (S.committed) renderBanner();
   }
 
@@ -43946,27 +43966,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
       else if (a === 'ypage') { S.selMi = Math.max(S.NOW, Math.min(S.LAST, S.selMi + 12 * (+el.getAttribute('data-dir') || 0))); render(); }
       else if (a === 'usew') useWeekly();
       else if (a === 'note-ok') { S.note = ''; renderOggi(); renderSim(); }
-      else if (a === 'smode') setSMode(el.getAttribute('data-m'));                          // v332
-      else if (a === 'pv-add') pvAdd('', 0);
-      else if (a === 'pv-chip') pvAdd(el.getAttribute('data-name') || '', +el.getAttribute('data-imp') || 0);
-      else if (a === 'pv-del') pvDel(el.getAttribute('data-id'), el.getAttribute('data-k'));
-      else if (a === 'pv-eadd') pvAdd('', 0, 'entrate');                                      // v334
-      else if (a === 'pv-echip') pvAdd(el.getAttribute('data-name') || '', 0, 'entrate');
-      else if (a === 'pv-undo') pvUndo();
-      else if (a === 'pv-print') pvPrint();                                                  // v333
-      else if (a === 'pv-pdf') pvPdfDownload();
-      else if (a === 'pv-share') pvShare();
-      else if (a === 'pv-share2') { var tt = $('#pnToast'); if (tt) { clearTimeout(toast.h); tt.hidden = true; } pvShareGo(); }
     });
     root.addEventListener('change', function (e) {
       var t = e.target;
-      if (t.getAttribute && t.getAttribute('data-pv')) { pvInput(t, true); return; }        // v332
       if (t.classList && t.classList.contains('pn-vamt')) { setAmount(t.getAttribute('data-id'), t.value, t); return; }
       if (t.id === 'pnShType') { onTypeChange(); return; }
       if (t.id === 'pnShStart' || t.id === 'pnShPer') { fieldsFor($('#pnShType').value); updateImpact(); }
     });
     root.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('.pn-sheet') && e.target.id !== 'pnShType') updateImpact(); });
-    root.addEventListener('input', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-pv')) pvInput(t, false); });   // v332
     root.addEventListener('keydown', function (e) {
       var sh = $('#pnSheet');
       if (e.key === 'Escape' && !sh.hidden) { closeSheet(); e.stopPropagation(); return; }
@@ -43979,8 +43986,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
         }
       }
       var tg = e.target;
-      var dpv = tg && tg.getAttribute ? tg.getAttribute('data-pv') : null;
-      if ((dpv === 'nome' || dpv === 'enome') && e.key === 'Enter') { pvFocus(tg.getAttribute('data-id'), dpv === 'enome' ? 'eimp' : 'imp'); e.preventDefault(); return; }   // v332: dalla causale all'importo
       if (tg && tg.classList && tg.classList.contains('pn-vamt') && e.key === 'Enter') tg.blur();
       if (tg && tg.id === 'pnSimChart') {
         if (e.key === 'ArrowRight') { setSimDay(S.sday + 1); e.preventDefault(); }
@@ -44010,15 +44015,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
     if (window.ResizeObserver) { new ResizeObserver(redraw).observe(c); new ResizeObserver(redraw).observe(sc); new ResizeObserver(placeBanner).observe(root); }
     window.addEventListener('resize', redraw);
     /* la simulazione in corso si mette da parte quando l'app va in secondo piano o si chiude (iPhone: la chiude senza avviso) */
-    document.addEventListener('visibilitychange', function () { if (document.hidden) { saveDraftNow(); pvFlush(); } });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) saveDraftNow(); });
     window.addEventListener('pagehide', saveDraftNow);
-    window.addEventListener('pagehide', pvFlush);
-    window.addEventListener('afterprint', function () { if (S.pvPrinting) pvPrintClean(); });          // v333: dopo la stampa il foglio sparisce
-    window.addEventListener('beforeprint', function () { if (!S.pvPrinting) pvPrintClean(); });       // e non finisce nelle altre stampe dell'app
   }
 
   function onShow() {
-    try { wire(); if (!S.smInit) { S.smInit = true; S.smode = smodeRead(); } sync(); render(); setTab(S.tab); }
+    try { wire(); sync(); render(); setTab(S.tab); }
     catch (e) { try { console.error('Piano', e); } catch (_) { } }
   }
 
@@ -44030,10 +44032,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EWSCO;
       mk: mk, eur: eur, parseEur: parseEur, events: function () { return events(S.draft); }, importOld: importOld, normPlan: normPlan, KEY: KEY,
       // v330 · funzioni «pure»: lavorano sul piano che gli si passa, senza toccare dati né pagina
       monthOf: month, simMonth: simMonth, simYear: simYear, dim: dim, isLeap: isLeap, amountIn: amountIn, due: due, dayOf: dayOf, perOf: perOf,
-      render: function () { render(); }, setTab: function (t) { setTab(t); },
-      pv: function (mi) { return pvGet(mi == null ? S.selMi : mi); }, pvCalc: pvCalc, pvKey: PV_KEY, smode: function (m) { if (m) setSMode(m); return S.smode; },
-      pvDoc: function (mi) { return pvDocData(mi == null ? S.selMi : mi); }, pdfT: pdfT, isIOS: isIOSDev,
-      pvPdfBlob: function (mi) { var d = pvDocData(mi == null ? S.selMi : mi); return pvLoadPdf().then(function (J) { return pvPdf(J, d).output('blob'); }); }, setNow: function (mi) { S.NOW = mi; }, sim: function (mi) { return simMonth(S.draft, mi); }, catList: catList, payList: payList, legacyDays: legacyDays
+      render: function () { render(); }, setTab: function (t) { setTab(t); }, setNow: function (mi) { S.NOW = mi; }, sim: function (mi) { return simMonth(S.draft, mi); }, catList: catList, payList: payList, legacyDays: legacyDays
     }
   };
 })();

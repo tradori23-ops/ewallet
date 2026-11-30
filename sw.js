@@ -1,5 +1,5 @@
 /* E-Wallet — PWA cache v10 */
-const CACHE = 'ewallet-allinone-v39-bozza';
+const CACHE = 'ewallet-allinone-v40-bozza';
 const CORE = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', event => {
